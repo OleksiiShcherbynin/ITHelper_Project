@@ -12,6 +12,13 @@ import com.badlogic.gdx.utils.ScreenUtils;
 
 public class Main extends ApplicationAdapter {
 
+    private enum GameState {
+        RUNNING,
+        PAUSED
+    }
+
+    private GameState gameState = GameState.RUNNING;
+
     private ShapeRenderer shapeRenderer;
 
     private float playerX, playerY;
@@ -51,7 +58,13 @@ public class Main extends ApplicationAdapter {
     @Override
     public void render() {
         float delta = Gdx.graphics.getDeltaTime();
-        update(delta);
+
+        handleInput();
+
+        if (gameState == GameState.RUNNING) {
+            update(delta);
+        }
+
         draw();
     }
 
@@ -61,6 +74,16 @@ public class Main extends ApplicationAdapter {
         batch.dispose();
         roomTexture.dispose();
         font.dispose();
+    }
+
+    private void handleInput() {
+        if (Gdx.input.isKeyJustPressed(Input.Keys.P)) {   // срабатывает один раз при нажатии[web:325]
+            if (gameState == GameState.RUNNING) {
+                gameState = GameState.PAUSED;
+            } else {
+                gameState = GameState.RUNNING;
+            }
+        }
     }
 
     private void update(float delta) {
@@ -75,16 +98,16 @@ public class Main extends ApplicationAdapter {
         float newX = playerX;
         float newY = playerY;
 
-        if (Gdx.input.isKeyPressed(Input.Keys.A)) {
+        if (Gdx.input.isKeyPressed(Input.Keys.A) || Gdx.input.isKeyPressed(Input.Keys.LEFT)) {
             newX -= step;
         }
-        if (Gdx.input.isKeyPressed(Input.Keys.D)) {
+        if (Gdx.input.isKeyPressed(Input.Keys.D) || Gdx.input.isKeyPressed(Input.Keys.RIGHT)) {
             newX += step;
         }
-        if (Gdx.input.isKeyPressed(Input.Keys.S)) {
+        if (Gdx.input.isKeyPressed(Input.Keys.S) || Gdx.input.isKeyPressed(Input.Keys.DOWN)) {
             newY -= step;
         }
-        if (Gdx.input.isKeyPressed(Input.Keys.W)) {
+        if (Gdx.input.isKeyPressed(Input.Keys.W) || Gdx.input.isKeyPressed(Input.Keys.UP)) {
             newY += step;
         }
 
@@ -104,6 +127,13 @@ public class Main extends ApplicationAdapter {
 
         String timerText = "Time: " + gameSeconds + " s";
         font.draw(batch, timerText, 20, Gdx.graphics.getHeight() - 20);
+
+        if (gameState == GameState.PAUSED) {
+            String pauseText = "PAUSED (P)";
+            font.draw(batch, pauseText,
+                Gdx.graphics.getWidth() / 2f - 60,
+                Gdx.graphics.getHeight() - 20);
+        }
 
         batch.end();
 
