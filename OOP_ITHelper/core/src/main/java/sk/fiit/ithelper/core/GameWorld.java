@@ -73,13 +73,18 @@ public class GameWorld {
     }
 
     private void movePlayer(float delta) {
-        float step = 200f * delta;
-        float dx = 0, dy = 0;
-
-        if (Gdx.input.isKeyPressed(Input.Keys.A) || Gdx.input.isKeyPressed(Input.Keys.LEFT))  dx -= step;
-        if (Gdx.input.isKeyPressed(Input.Keys.D) || Gdx.input.isKeyPressed(Input.Keys.RIGHT)) dx += step;
-        if (Gdx.input.isKeyPressed(Input.Keys.S) || Gdx.input.isKeyPressed(Input.Keys.DOWN))  dy -= step;
-        if (Gdx.input.isKeyPressed(Input.Keys.W) || Gdx.input.isKeyPressed(Input.Keys.UP))    dy += step;
+        float dxInput = 0, dyInput = 0;
+        if (Gdx.input.isKeyPressed(Input.Keys.A) || Gdx.input.isKeyPressed(Input.Keys.LEFT))  dxInput -= 1;
+        if (Gdx.input.isKeyPressed(Input.Keys.D) || Gdx.input.isKeyPressed(Input.Keys.RIGHT)) dxInput += 1;
+        if (Gdx.input.isKeyPressed(Input.Keys.S) || Gdx.input.isKeyPressed(Input.Keys.DOWN))  dyInput -= 1;
+        if (Gdx.input.isKeyPressed(Input.Keys.W) || Gdx.input.isKeyPressed(Input.Keys.UP))    dyInput += 1;
+        if (dxInput == 0 && dyInput == 0) return;
+        float len = (float) Math.sqrt(dxInput * dxInput + dyInput * dyInput);
+        dxInput /= len;
+        dyInput /= len;
+        float step = player.getSpeed() * delta;
+        float dx = dxInput * step;
+        float dy = dyInput * step;
 
         float nx = player.getX() + dx;
         float ny = player.getY() + dy;
