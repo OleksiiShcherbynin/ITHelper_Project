@@ -24,4 +24,6 @@ public class Player extends Character {
 
     @Override
     public void render(SpriteBatch batch) { }
+
+    public float getSpeed() { return speed; }
 }
