@@ -26,4 +26,7 @@ public class Player extends Character {
     public void render(SpriteBatch batch) { }
 
     public float getSpeed() { return speed; }
+
+    public float getX() { return x; }
+    public float getY() { return y; }
 }
