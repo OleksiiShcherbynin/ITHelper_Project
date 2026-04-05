@@ -125,6 +125,14 @@ public class GameWorld {
         player.render(batch);
     }
 
+    public void renderPlayer(ShapeRenderer sr) {
+        sr.begin(ShapeRenderer.ShapeType.Filled);
+        sr.setColor(Color.CYAN);
+        float w = 28, h = 40;
+        sr.rect(player.getX() - w / 2, player.getY(), w, h);
+        sr.end();
+    }
+
 
 
     public GameTimer getGameTimer() { return gameTimer; }
