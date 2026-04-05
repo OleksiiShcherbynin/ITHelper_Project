@@ -14,7 +14,26 @@ public abstract class Character extends RoomObject {
     public abstract void move(float dx, float dy);
 
     // оверлоадиг - движение НПС к точке
-    public abstract void move(float targetX, float targetY, float delta);
+
+    public void move(float targetX, float targetY, float delta) {
+        float dx = targetX - x;
+        float dy = targetY - y;
+
+        float dist = (float) Math.sqrt(dx * dx + dy * dy);
+        if (dist < 0.001f) return; // почти на месте
+
+        float step = speed * delta;
+
+        if (step >= dist) {
+
+            x = targetX;
+            y = targetY;
+        } else {
+
+            x += dx / dist * step;
+            y += dy / dist * step;
+        }
+    }
 
     public String getName() { return name; }
 }
