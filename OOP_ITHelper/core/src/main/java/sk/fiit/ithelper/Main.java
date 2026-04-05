@@ -65,6 +65,8 @@ public class Main extends ApplicationAdapter {
 
         gameWorld.render(batch);
         batch.end();
+
+        gameWorld.renderPlayer(shapeRenderer);
     }
 
     @Override
