@@ -36,6 +36,10 @@ public class GameScreen implements Screen {
         font = new BitmapFont();
         roomTexture = new Texture(Gdx.files.internal("office.jpg"));
         gameWorld = new GameWorld();
+
+        float texWidth = roomTexture.getWidth();
+        float texHeight = roomTexture.getHeight();
+        game.setViewport(texWidth, texHeight);
     }
 
     @Override

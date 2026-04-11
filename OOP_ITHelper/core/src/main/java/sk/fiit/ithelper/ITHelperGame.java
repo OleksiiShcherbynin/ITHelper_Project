@@ -35,5 +35,10 @@ public class ITHelperGame extends Game {
     public OrthographicCamera getCamera() {
         return camera;
     }
+
+    public void setViewport(float width, float height) {
+        camera.setToOrtho(false, width, height);
+        camera.update();
+    }
 }
 
