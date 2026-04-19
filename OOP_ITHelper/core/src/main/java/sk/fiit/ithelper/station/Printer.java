@@ -4,10 +4,10 @@ package sk.fiit.ithelper.station;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import sk.fiit.ithelper.entity.Player;
 
-public class Workstation extends InteractiveObject {
+public class Printer extends InteractiveObject {
 
-    public Workstation(float x, float y) {
-        super(x, y, "Workstation");
+    public Printer(float x, float y) {
+        super(x, y, "Printer");
     }
 
     @Override

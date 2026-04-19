@@ -6,15 +6,14 @@ import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
-import com.badlogic.gdx.math.Polygon;
+import com.badlogic.gdx.math.Rectangle;
 import sk.fiit.ithelper.entity.Player;
 import sk.fiit.ithelper.entity.RoomObject;
 import sk.fiit.ithelper.interfaces.Interactable;
 import sk.fiit.ithelper.station.ServerRack;
 import sk.fiit.ithelper.station.SparePartsRack;
 import sk.fiit.ithelper.station.WifiStation;
-import sk.fiit.ithelper.station.Workstation;
-import sk.fiit.ithelper.task.TaskManager;
+import sk.fiit.ithelper.station.Printer;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -23,23 +22,29 @@ import java.util.List;
 public class GameWorld {
 
     private final GameTimer gameTimer;
-    private final TaskManager taskManager;
 
     private Player player;
-    private List<RoomObject> objects; // предметы
+    private final List<RoomObject> objects; // предметы
 
-    private Polygon roomBounds; // границы комнаты
+    private final Rectangle worldBounds;
+    private final List<Rectangle> collisionBlocks;
 
     private static final float INTERACT_RADIUS = 80f;
+    private static final float PLAYER_HITBOX_WIDTH = 28f;
+    private static final float PLAYER_HITBOX_HEIGHT = 40f;
 
     public GameWorld() {
+        this(1600f, 533f, new ArrayList<>());
+    }
+
+    public GameWorld(float worldWidth, float worldHeight, List<Rectangle> collisionBlocks) {
         gameTimer   = new GameTimer();
-        taskManager = new TaskManager();
         objects     = new ArrayList<>();
+        this.collisionBlocks = (collisionBlocks == null) ? new ArrayList<>() : new ArrayList<>(collisionBlocks);
+        this.worldBounds = new Rectangle(0f, 0f, worldWidth, worldHeight);
 
         initPlayer();
         initStations();
-        initRoomBounds();
     }
 
     private void initPlayer() {
@@ -47,22 +52,12 @@ public class GameWorld {
     }
 
     private void initStations() {
-        objects.add(new Workstation(400, 200));
+        objects.add(new Printer(400, 200));
         objects.add(new ServerRack(1100, 200));
         objects.add(new WifiStation(1300, 150));
         objects.add(new SparePartsRack(800, 200));
     }
 
-
-    private void initRoomBounds() {
-        float[] verts = { // граница
-            175, 40,
-            258, 270,
-            1320, 270,
-            1410, 40
-        };
-        roomBounds = new Polygon(verts);
-    }
 
     public void update(float delta) {
         gameTimer.update(delta);
@@ -91,10 +86,31 @@ public class GameWorld {
         float nx = player.getX() + dx;
         float ny = player.getY() + dy;
 
-        // проверка границ
-        if (roomBounds.contains(nx, ny)) {
+        Rectangle nextPlayer = new Rectangle(nx - PLAYER_HITBOX_WIDTH / 2f, ny, PLAYER_HITBOX_WIDTH, PLAYER_HITBOX_HEIGHT);
+        if (canMoveTo(nextPlayer)) {
             player.move(dx, dy);
         }
+    }
+
+    private boolean canMoveTo(Rectangle playerBox) {
+        if (!isInsideWorld(playerBox)) {
+            return false;
+        }
+
+        for (Rectangle block : collisionBlocks) {
+            if (playerBox.overlaps(block)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private boolean isInsideWorld(Rectangle playerBox) {
+        return worldBounds.contains(playerBox.x, playerBox.y)
+            && worldBounds.contains(playerBox.x + playerBox.width, playerBox.y)
+            && worldBounds.contains(playerBox.x, playerBox.y + playerBox.height)
+            && worldBounds.contains(playerBox.x + playerBox.width, playerBox.y + playerBox.height);
     }
 
     private void handleInput() {
