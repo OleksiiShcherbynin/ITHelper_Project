@@ -13,8 +13,10 @@ public abstract class RoomObject {
     }
 
     public abstract void update(float delta);
-    
+
     public abstract void render(SpriteBatch batch);
+
+    public void dispose() { }
 
     public float getX() { return x; }
     public float getY() { return y; }

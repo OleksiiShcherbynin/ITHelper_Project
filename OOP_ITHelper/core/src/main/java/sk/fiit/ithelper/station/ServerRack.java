@@ -5,8 +5,17 @@ import sk.fiit.ithelper.entity.Player;
 
 public class ServerRack extends InteractiveObject {
 
+    private static final float DEFAULT_WIDTH = 118.667f;
+    private static final float DEFAULT_HEIGHT = 151f;
+
     public ServerRack(float x, float y) {
+        this(x, y, DEFAULT_WIDTH, DEFAULT_HEIGHT);
+    }
+
+    public ServerRack(float x, float y, float width, float height) {
         super(x, y, "ServerRack");
+        loadTexture("stations/server.png");
+        setSize(width, height);
     }
 
     @Override
@@ -23,5 +32,6 @@ public class ServerRack extends InteractiveObject {
 
     @Override
     public void render(SpriteBatch batch) {
+        super.render(batch);
     }
 }

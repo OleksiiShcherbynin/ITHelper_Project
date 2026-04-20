@@ -18,6 +18,8 @@ import com.badlogic.gdx.maps.tiled.renderers.OrthogonalTiledMapRenderer;
 import com.badlogic.gdx.utils.ScreenUtils;
 import sk.fiit.ithelper.ITHelperGame;
 import sk.fiit.ithelper.core.GameWorld;
+import sk.fiit.ithelper.core.WorldInputState;
+import sk.fiit.ithelper.entity.RoomObject;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -59,7 +61,8 @@ public class GameScreen implements Screen {
         worldHeight = mapTilesHigh * tileHeight;
 
         List<Rectangle> collisions = loadCollisionBlocks(tiledMap);
-        gameWorld = new GameWorld(worldWidth, worldHeight, collisions);
+        float[] movementBoundaryPoints = createMovementBoundaryPoints();
+        gameWorld = new GameWorld(worldWidth, worldHeight, collisions, movementBoundaryPoints);
 
         game.setViewport(worldWidth, worldHeight);
         resize(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
@@ -83,21 +86,41 @@ public class GameScreen implements Screen {
         return blocks;
     }
 
+    private float[] createMovementBoundaryPoints() {
+        return new float[] {
+            175f, 40f,
+            260, 300,
+            1330, 300,
+            1420f, 40
+        };
+    }
+
     @Override
     public void render(float delta) {
-        handleInput();
+        WorldInputState inputState = handleInput();
 
         if (gameState == GameState.RUNNING) {
-            gameWorld.update(delta);
+            gameWorld.update(delta, inputState);
         }
 
         draw();
     }
 
-    private void handleInput() {
+    private WorldInputState handleInput() {
         if (Gdx.input.isKeyJustPressed(Input.Keys.P)) {
             gameState = (gameState == GameState.RUNNING) ? GameState.PAUSED : GameState.RUNNING;
         }
+
+        float moveX = 0f;
+        float moveY = 0f;
+
+        if (Gdx.input.isKeyPressed(Input.Keys.A) || Gdx.input.isKeyPressed(Input.Keys.LEFT))  moveX -= 1f;
+        if (Gdx.input.isKeyPressed(Input.Keys.D) || Gdx.input.isKeyPressed(Input.Keys.RIGHT)) moveX += 1f;
+        if (Gdx.input.isKeyPressed(Input.Keys.S) || Gdx.input.isKeyPressed(Input.Keys.DOWN))  moveY -= 1f;
+        if (Gdx.input.isKeyPressed(Input.Keys.W) || Gdx.input.isKeyPressed(Input.Keys.UP))    moveY += 1f;
+
+        boolean interactPressed = Gdx.input.isKeyJustPressed(Input.Keys.E);
+        return new WorldInputState(moveX, moveY, interactPressed);
     }
 
     private void draw() {
@@ -123,10 +146,34 @@ public class GameScreen implements Screen {
             font.draw(batch, "PAUSED (P)", camera.position.x - 60, hudTop - 20);
         }
 
-        gameWorld.render(batch);
+        for (RoomObject obj : gameWorld.getObjects()) {
+            obj.render(batch);
+        }
+        gameWorld.getPlayer().render(batch);
         batch.end();
 
-        gameWorld.renderPlayer(shapeRenderer);
+        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+        shapeRenderer.setColor(0f, 1f, 1f, 1f);
+        float w = gameWorld.getPlayerHitboxWidth();
+        float h = gameWorld.getPlayerHitboxHeight();
+        shapeRenderer.rect(gameWorld.getPlayer().getX() - w / 2f, gameWorld.getPlayer().getY(), w, h);
+        shapeRenderer.end();
+
+        drawInteractionIndicator(camera);
+    }
+
+    private void drawInteractionIndicator(OrthographicCamera camera) {
+        if (!gameWorld.isInteractionIndicatorVisible()) {
+            return;
+        }
+
+        float indicatorX = camera.position.x - camera.viewportWidth / 2f + 24f;
+        float indicatorY = camera.position.y;
+
+        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+        shapeRenderer.setColor(1f, 0f, 0f, 1f);
+        shapeRenderer.circle(indicatorX, indicatorY, 10f);
+        shapeRenderer.end();
     }
 
     @Override
@@ -139,13 +186,22 @@ public class GameScreen implements Screen {
         float worldAspect = worldWidth / worldHeight;
         float windowAspect = (float) width / (float) height;
 
-        float viewportWidth = worldWidth;
-        float viewportHeight = worldHeight;
+        // Keep viewport inside the map so camera never shows outside the room.
+        float viewportWidth;
+        float viewportHeight;
 
         if (windowAspect > worldAspect) {
+            viewportHeight = worldHeight;
             viewportWidth = worldHeight * windowAspect;
+            if (viewportWidth > worldWidth) {
+                viewportWidth = worldWidth;
+            }
         } else {
+            viewportWidth = worldWidth;
             viewportHeight = worldWidth / windowAspect;
+            if (viewportHeight > worldHeight) {
+                viewportHeight = worldHeight;
+            }
         }
 
         camera.setToOrtho(false, viewportWidth, viewportHeight);
@@ -167,6 +223,9 @@ public class GameScreen implements Screen {
 
     @Override
     public void dispose() {
+        if (gameWorld != null) {
+            gameWorld.dispose();
+        }
         shapeRenderer.dispose();
         font.dispose();
         if (mapRenderer != null) {
