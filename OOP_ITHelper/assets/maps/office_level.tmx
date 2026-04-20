@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.1" orientation="orthogonal" renderorder="right-down" width="1" height="1" tilewidth="1600" tileheight="533" infinite="0" nextlayerid="4" nextobjectid="13">
+<map version="1.10" tiledversion="1.12.1" orientation="orthogonal" renderorder="right-down" width="1" height="1" tilewidth="1600" tileheight="533" infinite="0" nextlayerid="4" nextobjectid="17">
  <tileset firstgid="1" name="office_background" tilewidth="1600" tileheight="533" tilecount="1" columns="1">
   <image source="../office.jpg" width="1600" height="533"/>
  </tileset>
@@ -26,7 +26,7 @@
     <property name="stationId" value="server"/>
    </properties>
   </object>
-  <object id="8" name="spareparts_zone" type="station" x="171.334" y="251.666" width="164" height="196.667">
+  <object id="8" name="spareparts_zone" type="station" x="171.334" y="223.666" width="169.333" height="258">
    <properties>
     <property name="stationId" value="spareparts"/>
    </properties>
