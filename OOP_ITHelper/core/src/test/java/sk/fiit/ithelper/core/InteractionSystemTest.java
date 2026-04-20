@@ -1,0 +1,125 @@
+package sk.fiit.ithelper.core;
+
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import org.junit.jupiter.api.Test;
+import sk.fiit.ithelper.entity.Player;
+import sk.fiit.ithelper.entity.RoomObject;
+import sk.fiit.ithelper.interfaces.Interactable;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class InteractionSystemTest {
+
+    @Test
+    void interactionTriggersOnlyWithinRadius() {
+        InteractionSystem system = new InteractionSystem(80f);
+        Player player = new Player(100f, 100f);
+        InteractableObject nearStation = new InteractableObject(140f, 100f, true);
+        InteractableObject farStation = new InteractableObject(250f, 100f, true);
+
+        boolean nearResult = system.tryInteract(player, List.of(nearStation), true);
+        boolean farResult = system.tryInteract(player, List.of(farStation), true);
+
+        assertTrue(nearResult);
+        assertEquals(1, nearStation.getInteractCalls());
+        assertFalse(farResult);
+        assertEquals(0, farStation.getInteractCalls());
+    }
+
+    @Test
+    void interactionIgnoresUnavailableStation() {
+        InteractionSystem system = new InteractionSystem(80f);
+        Player player = new Player(100f, 100f);
+        InteractableObject station = new InteractableObject(130f, 100f, false);
+
+        boolean result = system.tryInteract(player, List.of(station), true);
+
+        assertFalse(result);
+        assertEquals(0, station.getInteractCalls());
+    }
+
+    @Test
+    void interactionNotTriggeredWhenNoInteractInput() {
+        InteractionSystem system = new InteractionSystem(80f);
+        Player player = new Player(100f, 100f);
+        InteractableObject station = new InteractableObject(130f, 100f, true);
+
+        boolean result = system.tryInteract(player, List.of(station), false);
+
+        assertFalse(result);
+        assertEquals(0, station.getInteractCalls());
+    }
+
+    @Test
+    void nearestInteractableSelected() {
+        InteractionSystem system = new InteractionSystem(80f);
+        Player player = new Player(100f, 100f);
+        InteractableObject nearest = new InteractableObject(120f, 100f, true);
+        InteractableObject second = new InteractableObject(150f, 100f, true);
+
+        Interactable found = system.findNearestInteractable(player, List.of(second, nearest));
+
+        assertNotNull(found);
+        assertEquals("Station-120.0", found.getName());
+    }
+
+    @Test
+    void nearestInteractableReturnsNullForEmptyOrNullList() {
+        InteractionSystem system = new InteractionSystem(80f);
+        Player player = new Player(100f, 100f);
+
+        assertNull(system.findNearestInteractable(player, List.of()));
+        assertNull(system.findNearestInteractable(player, null));
+    }
+
+    private static final class InteractableObject extends RoomObject implements Interactable {
+        private final String name;
+        private boolean available;
+        private int interactCalls;
+
+        private InteractableObject(float x, float y, boolean available) {
+            super(x, y);
+            this.available = available;
+            this.name = "Station-" + x;
+        }
+
+        @Override
+        public String getName() {
+            return name;
+        }
+
+        @Override
+        public boolean isAvailable() {
+            return available;
+        }
+
+        @Override
+        public void interact(Player player) {
+            interactCalls++;
+        }
+
+        @Override
+        public String getInteractionHint() {
+            return available ? "E" : "busy";
+        }
+
+        @Override
+        public void update(float delta) {
+        }
+
+        @Override
+        public void render(SpriteBatch batch) {
+        }
+
+        public int getInteractCalls() {
+            return interactCalls;
+        }
+    }
+}
+

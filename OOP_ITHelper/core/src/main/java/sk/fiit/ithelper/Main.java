@@ -9,6 +9,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.utils.ScreenUtils;
 import sk.fiit.ithelper.core.GameWorld;
+import sk.fiit.ithelper.entity.RoomObject;
 
 public class Main extends ApplicationAdapter {
 
@@ -63,10 +64,18 @@ public class Main extends ApplicationAdapter {
             font.draw(batch, "PAUSED (P)", cx, Gdx.graphics.getHeight() - 20);
         }
 
-        gameWorld.render(batch);
+        for (RoomObject obj : gameWorld.getObjects()) {
+            obj.render(batch);
+        }
+        gameWorld.getPlayer().render(batch);
         batch.end();
 
-        gameWorld.renderPlayer(shapeRenderer);
+        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+        shapeRenderer.setColor(0f, 1f, 1f, 1f);
+        float w = gameWorld.getPlayerHitboxWidth();
+        float h = gameWorld.getPlayerHitboxHeight();
+        shapeRenderer.rect(gameWorld.getPlayer().getX() - w / 2f, gameWorld.getPlayer().getY(), w, h);
+        shapeRenderer.end();
     }
 
     @Override

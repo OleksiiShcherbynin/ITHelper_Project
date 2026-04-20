@@ -18,8 +18,8 @@ import com.badlogic.gdx.maps.tiled.renderers.OrthogonalTiledMapRenderer;
 import com.badlogic.gdx.utils.ScreenUtils;
 import sk.fiit.ithelper.ITHelperGame;
 import sk.fiit.ithelper.core.GameWorld;
+import sk.fiit.ithelper.core.WorldInputProvider;
 import sk.fiit.ithelper.core.WorldInputState;
-import sk.fiit.ithelper.entity.RoomObject;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -36,6 +36,8 @@ public class GameScreen implements Screen {
     private OrthogonalTiledMapRenderer mapRenderer;
     private BitmapFont font;
     private ShapeRenderer shapeRenderer;
+    private GameWorldRenderer worldRenderer;
+    private WorldInputProvider inputProvider;
     private GameWorld gameWorld;
     private float worldWidth;
     private float worldHeight;
@@ -48,6 +50,8 @@ public class GameScreen implements Screen {
     public void show() {
         batch = game.getBatch();
         shapeRenderer = new ShapeRenderer();
+        worldRenderer = new GameWorldRenderer(batch, shapeRenderer);
+        inputProvider = new GdxWorldInputProvider();
         font = new BitmapFont();
         tiledMap = new TmxMapLoader().load("maps/office_level.tmx");
         mapRenderer = new OrthogonalTiledMapRenderer(tiledMap);
@@ -97,30 +101,23 @@ public class GameScreen implements Screen {
 
     @Override
     public void render(float delta) {
-        WorldInputState inputState = handleInput();
+        handlePauseInput();
 
-        if (gameState == GameState.RUNNING) {
-            gameWorld.update(delta, inputState);
+        WorldInputState inputState = inputProvider.readInput();
+        if (gameState != GameState.RUNNING) {
+            inputState = WorldInputState.none();
         }
+
+        float updateDelta = (gameState == GameState.RUNNING) ? delta : 0f;
+        gameWorld.update(updateDelta, inputState);
 
         draw();
     }
 
-    private WorldInputState handleInput() {
+    private void handlePauseInput() {
         if (Gdx.input.isKeyJustPressed(Input.Keys.P)) {
             gameState = (gameState == GameState.RUNNING) ? GameState.PAUSED : GameState.RUNNING;
         }
-
-        float moveX = 0f;
-        float moveY = 0f;
-
-        if (Gdx.input.isKeyPressed(Input.Keys.A) || Gdx.input.isKeyPressed(Input.Keys.LEFT))  moveX -= 1f;
-        if (Gdx.input.isKeyPressed(Input.Keys.D) || Gdx.input.isKeyPressed(Input.Keys.RIGHT)) moveX += 1f;
-        if (Gdx.input.isKeyPressed(Input.Keys.S) || Gdx.input.isKeyPressed(Input.Keys.DOWN))  moveY -= 1f;
-        if (Gdx.input.isKeyPressed(Input.Keys.W) || Gdx.input.isKeyPressed(Input.Keys.UP))    moveY += 1f;
-
-        boolean interactPressed = Gdx.input.isKeyJustPressed(Input.Keys.E);
-        return new WorldInputState(moveX, moveY, interactPressed);
     }
 
     private void draw() {
@@ -132,8 +129,7 @@ public class GameScreen implements Screen {
         mapRenderer.setView(camera);
         mapRenderer.render();
 
-        batch.setProjectionMatrix(camera.combined);
-        shapeRenderer.setProjectionMatrix(camera.combined);
+        worldRenderer.render(gameWorld, camera);
 
         batch.begin();
         float hudX = camera.position.x - camera.viewportWidth / 2f;
@@ -145,19 +141,8 @@ public class GameScreen implements Screen {
         if (gameState == GameState.PAUSED) {
             font.draw(batch, "PAUSED (P)", camera.position.x - 60, hudTop - 20);
         }
-
-        for (RoomObject obj : gameWorld.getObjects()) {
-            obj.render(batch);
-        }
-        gameWorld.getPlayer().render(batch);
         batch.end();
 
-        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
-        shapeRenderer.setColor(0f, 1f, 1f, 1f);
-        float w = gameWorld.getPlayerHitboxWidth();
-        float h = gameWorld.getPlayerHitboxHeight();
-        shapeRenderer.rect(gameWorld.getPlayer().getX() - w / 2f, gameWorld.getPlayer().getY(), w, h);
-        shapeRenderer.end();
 
         drawInteractionIndicator(camera);
     }

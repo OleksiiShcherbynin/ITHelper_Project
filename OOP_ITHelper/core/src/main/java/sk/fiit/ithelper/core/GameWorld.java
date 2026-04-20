@@ -98,15 +98,6 @@ public class GameWorld {
         }
     }
 
-    @Deprecated
-    public void render(com.badlogic.gdx.graphics.g2d.SpriteBatch ignoredBatch) {
-    }
-
-    @Deprecated
-    public void renderPlayer(com.badlogic.gdx.graphics.glutils.ShapeRenderer ignoredRenderer) {
-    }
-
-
 
     public GameTimer getGameTimer() { return gameTimer; }
     public Player getPlayer()       { return player; }
