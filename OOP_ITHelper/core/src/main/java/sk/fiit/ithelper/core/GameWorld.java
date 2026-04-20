@@ -1,11 +1,8 @@
 package sk.fiit.ithelper.core;
 
-
-import com.badlogic.gdx.math.Intersector;
 import com.badlogic.gdx.math.Rectangle;
 import sk.fiit.ithelper.entity.Player;
 import sk.fiit.ithelper.entity.RoomObject;
-import sk.fiit.ithelper.interfaces.Interactable;
 import sk.fiit.ithelper.station.ServerRack;
 import sk.fiit.ithelper.station.SparePartsRack;
 import sk.fiit.ithelper.station.WifiStation;
@@ -24,10 +21,9 @@ public class GameWorld {
     private final List<RoomObject> objects; // предметы
 
     private final List<Rectangle> collisionBlocks;
+    private final PlayerMovementSystem movementSystem;
+    private final InteractionSystem interactionSystem;
 
-    private static final float INTERACT_RADIUS = 80f;
-    private static final float PLAYER_HITBOX_WIDTH = 28f;
-    private static final float PLAYER_HITBOX_HEIGHT = 40f;
     private boolean interactionIndicatorVisible;
     private final float[] movementBoundary;
 
@@ -43,6 +39,8 @@ public class GameWorld {
         gameTimer   = new GameTimer();
         objects     = new ArrayList<>();
         this.collisionBlocks = (collisionBlocks == null) ? new ArrayList<>() : new ArrayList<>(collisionBlocks);
+        this.movementSystem = new PlayerMovementSystem();
+        this.interactionSystem = new InteractionSystem();
         this.interactionIndicatorVisible = false;
         this.movementBoundary = sanitizeMovementBoundary(movementBoundary, worldWidth, worldHeight);
 
@@ -70,58 +68,15 @@ public class GameWorld {
         gameTimer.update(delta);
         WorldInputState safeInput = (inputState == null) ? WorldInputState.none() : inputState;
 
-        if (safeInput.isInteractPressed()) {
-            tryInteract();
+        if (interactionSystem.tryInteract(player, objects, safeInput.isInteractPressed())) {
+            interactionIndicatorVisible = !interactionIndicatorVisible;
         }
 
-        movePlayer(delta, safeInput.getMoveX(), safeInput.getMoveY());
+        movementSystem.move(player, delta, safeInput, movementBoundary, collisionBlocks);
 
         for (RoomObject obj : objects) {
             obj.update(delta);
         }
-    }
-
-    private void movePlayer(float delta, float dxInput, float dyInput) {
-        if (dxInput == 0 && dyInput == 0) return;
-        float len = (float) Math.sqrt(dxInput * dxInput + dyInput * dyInput);
-        dxInput /= len;
-        dyInput /= len;
-        float step = player.getSpeed() * delta;
-        float dx = dxInput * step;
-        float dy = dyInput * step;
-
-        float nx = player.getX() + dx;
-        float ny = player.getY() + dy;
-
-        Rectangle nextPlayer = new Rectangle(nx - PLAYER_HITBOX_WIDTH / 2f, ny, PLAYER_HITBOX_WIDTH, PLAYER_HITBOX_HEIGHT);
-        if (canMoveTo(nextPlayer)) {
-            player.move(dx, dy);
-        }
-    }
-
-    private boolean canMoveTo(Rectangle playerBox) {
-        if (!isInsideWorld(playerBox)) {
-            return false;
-        }
-
-        for (Rectangle block : collisionBlocks) {
-            if (playerBox.overlaps(block)) {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    private boolean isInsideWorld(Rectangle playerBox) {
-        return isInsideMovementBoundary(playerBox.x, playerBox.y)
-            && isInsideMovementBoundary(playerBox.x + playerBox.width, playerBox.y)
-            && isInsideMovementBoundary(playerBox.x, playerBox.y + playerBox.height)
-            && isInsideMovementBoundary(playerBox.x + playerBox.width, playerBox.y + playerBox.height);
-    }
-
-    private boolean isInsideMovementBoundary(float x, float y) {
-        return Intersector.isPointInPolygon(movementBoundary, 0, movementBoundary.length, x, y);
     }
 
     private float[] sanitizeMovementBoundary(float[] inputBoundary, float worldWidth, float worldHeight) {
@@ -135,26 +90,6 @@ public class GameWorld {
             worldWidth, worldHeight,
             0f, worldHeight
         };
-    }
-
-    private void tryInteract() {
-        Interactable target = findNearestInteractable();
-        if (target != null) {
-            target.interact(player);
-            interactionIndicatorVisible = !interactionIndicatorVisible;
-        }
-    }
-
-    // поиск ближайщего объекта в комнате!
-    private Interactable findNearestInteractable() {
-        for (RoomObject obj : objects) {
-            if (!(obj instanceof Interactable it)) continue;
-            if (!it.isAvailable()) continue;
-
-            float dist = (float) Math.hypot(obj.getX() - player.getX(), obj.getY() - player.getY());
-            if (dist < INTERACT_RADIUS) return it;
-        }
-        return null;
     }
 
     public void dispose() {
@@ -176,8 +111,8 @@ public class GameWorld {
     public GameTimer getGameTimer() { return gameTimer; }
     public Player getPlayer()       { return player; }
     public List<RoomObject> getObjects() { return Collections.unmodifiableList(objects); }
-    public float getPlayerHitboxWidth() { return PLAYER_HITBOX_WIDTH; }
-    public float getPlayerHitboxHeight() { return PLAYER_HITBOX_HEIGHT; }
-    public float getInteractRadius() { return INTERACT_RADIUS; }
+    public float getPlayerHitboxWidth() { return movementSystem.getPlayerHitboxWidth(); }
+    public float getPlayerHitboxHeight() { return movementSystem.getPlayerHitboxHeight(); }
+    public float getInteractRadius() { return interactionSystem.getInteractRadius(); }
     public boolean isInteractionIndicatorVisible() { return interactionIndicatorVisible; }
 }
