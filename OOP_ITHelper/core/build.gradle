@@ -1,6 +1,8 @@
 [compileJava, compileTestJava]*.options*.encoding = 'UTF-8'
 eclipse.project.name = appName + '-core'
 
+apply plugin: 'jacoco'
+
 dependencies {
   api "com.badlogicgames.gdx:gdx:$gdxVersion"
   testImplementation "org.junit.jupiter:junit-jupiter-api:5.10.2"
@@ -14,7 +16,52 @@ dependencies {
 
 test {
   useJUnitPlatform()
+  finalizedBy jacocoTestReport
 }
+
+jacoco {
+  toolVersion = '0.8.12'
+}
+
+jacocoTestReport {
+  dependsOn test
+  reports {
+    xml.required = true
+    html.required = true
+    csv.required = false
+  }
+}
+
+jacocoTestCoverageVerification {
+  dependsOn test
+
+  afterEvaluate {
+    classDirectories.setFrom(files(classDirectories.files.collect {
+      fileTree(dir: it, exclude: [
+        'sk/fiit/ithelper/screen/**',
+        'sk/fiit/ithelper/Main*',
+        'sk/fiit/ithelper/ITHelperGame*',
+        'sk/fiit/ithelper/station/**',
+        'sk/fiit/ithelper/entity/Npc*',
+        'sk/fiit/ithelper/entity/Client*',
+        'sk/fiit/ithelper/entity/RoomObject*'
+      ])
+    }))
+  }
+
+  violationRules {
+    rule {
+      element = 'BUNDLE'
+      limit {
+        counter = 'LINE'
+        value = 'COVEREDRATIO'
+        minimum = 0.80
+      }
+    }
+  }
+}
+
+check.dependsOn jacocoTestCoverageVerification
 
 jar {
   duplicatesStrategy = DuplicatesStrategy.EXCLUDE

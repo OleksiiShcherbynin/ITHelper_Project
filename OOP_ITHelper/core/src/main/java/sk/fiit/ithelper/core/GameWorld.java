@@ -3,6 +3,7 @@ package sk.fiit.ithelper.core;
 import com.badlogic.gdx.math.Rectangle;
 import sk.fiit.ithelper.entity.Player;
 import sk.fiit.ithelper.entity.RoomObject;
+import sk.fiit.ithelper.interfaces.Interactable;
 import sk.fiit.ithelper.station.ServerRack;
 import sk.fiit.ithelper.station.SparePartsRack;
 import sk.fiit.ithelper.station.WifiStation;
@@ -11,6 +12,7 @@ import sk.fiit.ithelper.station.Printer;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 
 
 public class GameWorld {
@@ -26,6 +28,7 @@ public class GameWorld {
 
     private boolean interactionIndicatorVisible;
     private final float[] movementBoundary;
+    private Interactable currentInteractable;
 
     public GameWorld() {
         this(1600f, 533f, new ArrayList<>(), null);
@@ -36,6 +39,17 @@ public class GameWorld {
     }
 
     public GameWorld(float worldWidth, float worldHeight, List<Rectangle> collisionBlocks, float[] movementBoundary) {
+        this(worldWidth, worldHeight, collisionBlocks, movementBoundary, null, null);
+    }
+
+    GameWorld(
+        float worldWidth,
+        float worldHeight,
+        List<Rectangle> collisionBlocks,
+        float[] movementBoundary,
+        Player initialPlayer,
+        List<RoomObject> initialObjects
+    ) {
         gameTimer   = new GameTimer();
         objects     = new ArrayList<>();
         this.collisionBlocks = (collisionBlocks == null) ? new ArrayList<>() : new ArrayList<>(collisionBlocks);
@@ -43,13 +57,19 @@ public class GameWorld {
         this.interactionSystem = new InteractionSystem();
         this.interactionIndicatorVisible = false;
         this.movementBoundary = sanitizeMovementBoundary(movementBoundary, worldWidth, worldHeight);
+        this.currentInteractable = null;
 
-        initPlayer();
-        initStations();
+        player = (initialPlayer == null) ? createDefaultPlayer() : initialPlayer;
+
+        if (initialObjects == null) {
+            initStations();
+        } else {
+            objects.addAll(initialObjects);
+        }
     }
 
-    private void initPlayer() {
-        player = new Player(700, 140);
+    private Player createDefaultPlayer() {
+        return new Player(700, 140);
     }
 
     private void initStations() {
@@ -68,19 +88,27 @@ public class GameWorld {
         gameTimer.update(delta);
         WorldInputState safeInput = (inputState == null) ? WorldInputState.none() : inputState;
 
-        if (interactionSystem.tryInteract(player, objects, safeInput.isInteractPressed())) {
-            interactionIndicatorVisible = !interactionIndicatorVisible;
-        }
-
         movementSystem.move(player, delta, safeInput, movementBoundary, collisionBlocks);
 
         for (RoomObject obj : objects) {
             obj.update(delta);
         }
+
+        currentInteractable = interactionSystem.findNearestInteractable(player, objects);
+
+        if (currentInteractable == null) {
+            interactionIndicatorVisible = false;
+            return;
+        }
+
+        if (safeInput.isInteractPressed()) {
+            currentInteractable.interact(player);
+            interactionIndicatorVisible = !interactionIndicatorVisible;
+        }
     }
 
     private float[] sanitizeMovementBoundary(float[] inputBoundary, float worldWidth, float worldHeight) {
-        if (inputBoundary != null && inputBoundary.length == 8) {
+        if (inputBoundary != null && inputBoundary.length == 8 && isFiniteBoundary(inputBoundary)) {
             return inputBoundary;
         }
 
@@ -90,6 +118,15 @@ public class GameWorld {
             worldWidth, worldHeight,
             0f, worldHeight
         };
+    }
+
+    private boolean isFiniteBoundary(float[] boundary) {
+        for (float value : boundary) {
+            if (!Float.isFinite(value)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public void dispose() {
@@ -106,4 +143,6 @@ public class GameWorld {
     public float getPlayerHitboxHeight() { return movementSystem.getPlayerHitboxHeight(); }
     public float getInteractRadius() { return interactionSystem.getInteractRadius(); }
     public boolean isInteractionIndicatorVisible() { return interactionIndicatorVisible; }
+    public boolean isNearInteractable() { return currentInteractable != null; }
+    public Optional<Interactable> getCurrentInteractable() { return Optional.ofNullable(currentInteractable); }
 }
