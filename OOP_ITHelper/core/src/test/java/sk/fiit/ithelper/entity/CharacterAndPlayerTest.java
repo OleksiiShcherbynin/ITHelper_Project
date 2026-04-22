@@ -4,6 +4,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CharacterAndPlayerTest {
@@ -39,6 +40,7 @@ class CharacterAndPlayerTest {
 
         assertEquals(100f, player.getX(), EPS);
         assertEquals(200f, player.getY(), EPS);
+        assertEquals(28f, player.getBounds().width, EPS);
         assertTrue(player.getSpeed() > 0f);
     }
 
@@ -50,6 +52,21 @@ class CharacterAndPlayerTest {
 
         assertEquals(10f, player.getX(), EPS);
         assertEquals(20f, player.getY(), EPS);
+    }
+
+    @Test
+    void playerFacingUpdatesFromMovementState() {
+        Player player = new Player(10f, 20f);
+
+        player.setMovementState(1f, 0f, true);
+
+        assertEquals(Player.Facing.BACK, player.getFacing());
+        assertTrue(player.isMoving());
+
+        player.setMovementState(0f, 0f, false);
+
+        assertEquals(Player.Facing.BACK, player.getFacing());
+        assertFalse(player.isMoving());
     }
 
     private static final class DummyCharacter extends Character {

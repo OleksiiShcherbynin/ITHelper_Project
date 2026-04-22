@@ -22,11 +22,16 @@ public class PlayerMovementSystem {
 
         float dxInput = inputState.getMoveX();
         float dyInput = inputState.getMoveY();
-        if (dxInput == 0f && dyInput == 0f) return;
+        if (dxInput == 0f && dyInput == 0f) {
+            player.setMovementState(0f, 0f, false);
+            return;
+        }
 
         float len = (float) Math.sqrt(dxInput * dxInput + dyInput * dyInput);
         dxInput /= len;
         dyInput /= len;
+
+        player.setMovementState(dxInput, dyInput, true);
 
         float step = player.getSpeed() * delta;
         float dx = dxInput * step;
