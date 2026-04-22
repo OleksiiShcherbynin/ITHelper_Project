@@ -20,10 +20,8 @@ public class Printer extends InteractiveObject {
     }
 
     @Override
-    public void interact(Player player) {
-        if (curTask != null) {
-            curTask.process(player); // работать
-        }
+    public void interact(Player player, float delta) {
+        super.interact(player, delta);
     }
 
     @Override

@@ -4,17 +4,17 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.graphics.OrthographicCamera;
+import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
-import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
-import com.badlogic.gdx.math.Rectangle;
-import com.badlogic.gdx.maps.MapProperties;
 import com.badlogic.gdx.maps.MapObject;
 import com.badlogic.gdx.maps.MapObjects;
+import com.badlogic.gdx.maps.MapProperties;
 import com.badlogic.gdx.maps.objects.RectangleMapObject;
 import com.badlogic.gdx.maps.tiled.TiledMap;
 import com.badlogic.gdx.maps.tiled.TmxMapLoader;
 import com.badlogic.gdx.maps.tiled.renderers.OrthogonalTiledMapRenderer;
+import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.utils.ScreenUtils;
 import sk.fiit.ithelper.ITHelperGame;
 import sk.fiit.ithelper.core.GameWorld;
@@ -28,14 +28,17 @@ public class GameScreen implements Screen {
 
     private enum GameState { RUNNING, PAUSED }
 
+    private static final float BASE_VIEWPORT_WIDTH = 800f;
+    private static final float BASE_VIEWPORT_HEIGHT = 480f;
+
     private final ITHelperGame game;
     private GameState gameState = GameState.RUNNING;
 
     private SpriteBatch batch;
+    private Texture playerTexture;
     private TiledMap tiledMap;
     private OrthogonalTiledMapRenderer mapRenderer;
     private BitmapFont font;
-    private ShapeRenderer shapeRenderer;
     private GameWorldRenderer worldRenderer;
     private WorldInputProvider inputProvider;
     private GameWorld gameWorld;
@@ -49,10 +52,10 @@ public class GameScreen implements Screen {
     @Override
     public void show() {
         batch = game.getBatch();
-        shapeRenderer = new ShapeRenderer();
-        worldRenderer = new GameWorldRenderer(batch, shapeRenderer);
+        worldRenderer = new GameWorldRenderer(batch);
         inputProvider = new GdxWorldInputProvider();
         font = new BitmapFont();
+        playerTexture = new Texture(Gdx.files.internal("characters/main_char/walk.png"));
         tiledMap = new TmxMapLoader().load("maps/office_level.tmx");
         mapRenderer = new OrthogonalTiledMapRenderer(tiledMap);
 
@@ -67,8 +70,9 @@ public class GameScreen implements Screen {
         List<Rectangle> collisions = loadCollisionBlocks(tiledMap);
         float[] movementBoundaryPoints = createMovementBoundaryPoints();
         gameWorld = new GameWorld(worldWidth, worldHeight, collisions, movementBoundaryPoints);
+        gameWorld.getPlayer().setTexture(playerTexture);
 
-        game.setViewport(worldWidth, worldHeight);
+        game.setViewport(BASE_VIEWPORT_WIDTH, BASE_VIEWPORT_HEIGHT);
         resize(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
     }
 
@@ -111,6 +115,8 @@ public class GameScreen implements Screen {
         float updateDelta = (gameState == GameState.RUNNING) ? delta : 0f;
         gameWorld.update(updateDelta, inputState);
 
+        updateCameraToPlayer(delta);
+
         draw();
     }
 
@@ -124,7 +130,6 @@ public class GameScreen implements Screen {
         ScreenUtils.clear(0, 0, 0, 1);
 
         OrthographicCamera camera = game.getCamera();
-        camera.update();
 
         mapRenderer.setView(camera);
         mapRenderer.render();
@@ -141,57 +146,89 @@ public class GameScreen implements Screen {
         if (gameState == GameState.PAUSED) {
             font.draw(batch, "PAUSED (P)", camera.position.x - 60, hudTop - 20);
         }
+
+        sk.fiit.ithelper.interfaces.Interactable nearest = gameWorld.getCurrentInteractable();
+        if (nearest != null) {
+            String hint = nearest.getInteractionHint();
+            font.draw(batch, hint, camera.position.x - 40, camera.position.y + 100);
+
+            if (nearest instanceof sk.fiit.ithelper.station.InteractiveObject station) {
+                if (gameWorld.getActiveInteractable() == station && station.hasTask()) {
+                    float prog = station.getTaskProgress();
+                    float req = station.getTaskRequiredTime();
+                    int percent = (int) Math.min(100, (prog / req) * 100);
+                    font.draw(batch, "Progress: " + percent + "%", camera.position.x - 40, camera.position.y + 80);
+                }
+            }
+        }
+        
         batch.end();
 
 
-        drawInteractionIndicator(camera);
     }
 
-    private void drawInteractionIndicator(OrthographicCamera camera) {
-        if (!gameWorld.isInteractionIndicatorVisible()) {
-            return;
+    /** Smoothly lerp the camera toward the player instead of snapping. */
+    private static final float CAMERA_LERP_SPEED = 5f;
+
+    private void updateCameraToPlayer(float delta) {
+        OrthographicCamera camera = game.getCamera();
+        float px = gameWorld.getPlayer().getX();
+        float py = gameWorld.getPlayer().getY();
+
+        float halfW = camera.viewportWidth / 2f;
+        float halfH = camera.viewportHeight / 2f;
+
+        float targetX;
+        float targetY;
+
+        if (camera.viewportWidth >= worldWidth) {
+            targetX = worldWidth / 2f;
+        } else {
+            targetX = Math.max(halfW, Math.min(px, worldWidth - halfW));
         }
 
-        float indicatorX = camera.position.x - camera.viewportWidth / 2f + 24f;
-        float indicatorY = camera.position.y;
+        if (camera.viewportHeight >= worldHeight) {
+            targetY = worldHeight / 2f;
+        } else {
+            targetY = Math.max(halfH, Math.min(py, worldHeight - halfH));
+        }
 
-        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
-        shapeRenderer.setColor(1f, 0f, 0f, 1f);
-        shapeRenderer.circle(indicatorX, indicatorY, 10f);
-        shapeRenderer.end();
+        // Smooth interpolation — avoids the rigid, jerky snap-to-player feel.
+        float lerp = Math.min(1f, CAMERA_LERP_SPEED * delta);
+        float newX = camera.position.x + (targetX - camera.position.x) * lerp;
+        float newY = camera.position.y + (targetY - camera.position.y) * lerp;
+
+        camera.position.set(newX, newY, 0f);
+        camera.update();
     }
+
 
     @Override
     public void resize(int width, int height) {
-        if (worldWidth <= 0 || worldHeight <= 0 || height == 0) {
+        if (worldWidth <= 0 || worldHeight <= 0 || width == 0 || height == 0) {
             return;
         }
 
         OrthographicCamera camera = game.getCamera();
-        float worldAspect = worldWidth / worldHeight;
+        float baseAspect = BASE_VIEWPORT_WIDTH / BASE_VIEWPORT_HEIGHT;
         float windowAspect = (float) width / (float) height;
 
-        // Keep viewport inside the map so camera never shows outside the room.
         float viewportWidth;
         float viewportHeight;
 
-        if (windowAspect > worldAspect) {
-            viewportHeight = worldHeight;
-            viewportWidth = worldHeight * windowAspect;
-            if (viewportWidth > worldWidth) {
-                viewportWidth = worldWidth;
-            }
+        if (windowAspect > baseAspect) {
+            viewportHeight = BASE_VIEWPORT_HEIGHT;
+            viewportWidth = BASE_VIEWPORT_HEIGHT * windowAspect;
         } else {
-            viewportWidth = worldWidth;
-            viewportHeight = worldWidth / windowAspect;
-            if (viewportHeight > worldHeight) {
-                viewportHeight = worldHeight;
-            }
+            viewportWidth = BASE_VIEWPORT_WIDTH;
+            viewportHeight = BASE_VIEWPORT_WIDTH / windowAspect;
         }
 
+        if (viewportWidth > worldWidth) viewportWidth = worldWidth;
+        if (viewportHeight > worldHeight) viewportHeight = worldHeight;
+
         camera.setToOrtho(false, viewportWidth, viewportHeight);
-        camera.position.set(worldWidth / 2f, worldHeight / 2f, 0f);
-        camera.update();
+        updateCameraToPlayer(1f); // snap immediately on resize
     }
 
     @Override
@@ -211,8 +248,10 @@ public class GameScreen implements Screen {
         if (gameWorld != null) {
             gameWorld.dispose();
         }
-        shapeRenderer.dispose();
         font.dispose();
+        if (playerTexture != null) {
+            playerTexture.dispose();
+        }
         if (mapRenderer != null) {
             mapRenderer.dispose();
         }

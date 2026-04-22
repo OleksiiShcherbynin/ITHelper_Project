@@ -23,8 +23,8 @@ class InteractionSystemTest {
         InteractableObject nearStation = new InteractableObject(140f, 100f, true);
         InteractableObject farStation = new InteractableObject(250f, 100f, true);
 
-        boolean nearResult = system.tryInteract(player, List.of(nearStation), true);
-        boolean farResult = system.tryInteract(player, List.of(farStation), true);
+        boolean nearResult = system.tryInteract(player, List.of(nearStation), true, 0.1f);
+        boolean farResult = system.tryInteract(player, List.of(farStation), true, 0.1f);
 
         assertTrue(nearResult);
         assertEquals(1, nearStation.getInteractCalls());
@@ -38,7 +38,7 @@ class InteractionSystemTest {
         Player player = new Player(100f, 100f);
         InteractableObject station = new InteractableObject(130f, 100f, false);
 
-        boolean result = system.tryInteract(player, List.of(station), true);
+        boolean result = system.tryInteract(player, List.of(station), true, 0.1f);
 
         assertFalse(result);
         assertEquals(0, station.getInteractCalls());
@@ -50,7 +50,7 @@ class InteractionSystemTest {
         Player player = new Player(100f, 100f);
         InteractableObject station = new InteractableObject(130f, 100f, true);
 
-        boolean result = system.tryInteract(player, List.of(station), false);
+        boolean result = system.tryInteract(player, List.of(station), false, 0.1f);
 
         assertFalse(result);
         assertEquals(0, station.getInteractCalls());
@@ -100,7 +100,7 @@ class InteractionSystemTest {
         }
 
         @Override
-        public void interact(Player player) {
+        public void interact(Player player, float delta) {
             interactCalls++;
         }
 

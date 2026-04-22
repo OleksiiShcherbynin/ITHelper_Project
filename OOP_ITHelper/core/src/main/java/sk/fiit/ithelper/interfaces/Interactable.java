@@ -8,7 +8,7 @@ public interface Interactable {
 
     boolean isAvailable();
 
-    void interact(Player player);
+    void interact(Player player, float delta);
 
     String getInteractionHint();
 }

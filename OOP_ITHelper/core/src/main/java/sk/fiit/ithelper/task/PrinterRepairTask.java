@@ -10,8 +10,7 @@ public class PrinterRepairTask extends Task {
     }
 
     @Override
-    public void process(Player player) {
-        //  сделать нормальную механику
-        progress += 0.1f;
+    public void process(Player player, float delta) {
+        progress += delta;
     }
 }

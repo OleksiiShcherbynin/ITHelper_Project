@@ -125,7 +125,7 @@ class GameWorldTest {
         }
 
         @Override
-        public void interact(Player player) {
+        public void interact(Player player, float delta) {
             interactCalls++;
         }
 

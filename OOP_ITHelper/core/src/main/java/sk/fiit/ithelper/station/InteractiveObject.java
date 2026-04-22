@@ -4,6 +4,8 @@ package sk.fiit.ithelper.station;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.math.Rectangle;
+import sk.fiit.ithelper.entity.Player;
 import sk.fiit.ithelper.entity.RoomObject;
 import sk.fiit.ithelper.interfaces.Interactable;
 import sk.fiit.ithelper.task.Task;
@@ -51,13 +53,53 @@ public abstract class InteractiveObject extends RoomObject implements Interactab
 
     // класть таски
     public void assignTask(Task task) {
-
         this.curTask = task;
-        this.available = false;
+        this.available = true;
     }
 
 
     public void setAvailable(boolean available) { this.available = available; }
+
+    public boolean hasTask() {
+        return curTask != null;
+    }
+
+    public float getTaskProgress() {
+        return curTask != null ? curTask.getProgress() : 0f;
+    }
+    
+    public float getTaskRequiredTime() {
+        return curTask != null ? curTask.getTimeRequired() : 1f;
+    }
+
+    protected void finishTask() {
+        curTask = null;
+        available = true;
+    }
+
+    @Override
+    public void interact(Player player, float delta) {
+        if (curTask == null) {
+            return;
+        }
+
+        curTask.process(player, delta);
+        if (curTask.isCompleted()) {
+            finishTask();
+        }
+    }
+
+    public float getWidth() {
+        return width;
+    }
+
+    public float getHeight() {
+        return height;
+    }
+
+    public Rectangle getBounds() {
+        return new Rectangle(x - width / 2f, y, width, height);
+    }
 
     @Override
     public void render(SpriteBatch batch) {

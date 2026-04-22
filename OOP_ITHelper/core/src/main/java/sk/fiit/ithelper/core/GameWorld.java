@@ -8,11 +8,11 @@ import sk.fiit.ithelper.station.ServerRack;
 import sk.fiit.ithelper.station.SparePartsRack;
 import sk.fiit.ithelper.station.WifiStation;
 import sk.fiit.ithelper.station.Printer;
+import sk.fiit.ithelper.station.InteractiveObject;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Optional;
 
 
 public class GameWorld {
@@ -29,6 +29,7 @@ public class GameWorld {
     private boolean interactionIndicatorVisible;
     private final float[] movementBoundary;
     private Interactable currentInteractable;
+    private Interactable activeInteractable;
 
     public GameWorld() {
         this(1600f, 533f, new ArrayList<>(), null);
@@ -58,6 +59,7 @@ public class GameWorld {
         this.interactionIndicatorVisible = false;
         this.movementBoundary = sanitizeMovementBoundary(movementBoundary, worldWidth, worldHeight);
         this.currentInteractable = null;
+        this.activeInteractable = null;
 
         player = (initialPlayer == null) ? createDefaultPlayer() : initialPlayer;
 
@@ -89,21 +91,42 @@ public class GameWorld {
         WorldInputState safeInput = (inputState == null) ? WorldInputState.none() : inputState;
 
         movementSystem.move(player, delta, safeInput, movementBoundary, collisionBlocks);
+        player.update(delta);
 
         for (RoomObject obj : objects) {
             obj.update(delta);
         }
 
         currentInteractable = interactionSystem.findNearestInteractable(player, objects);
+        interactionIndicatorVisible = currentInteractable != null;
+
+        updateInteractionState(delta, safeInput.isInteractPressed());
+    }
+
+    private void updateInteractionState(float delta, boolean interactPressed) {
+        if (!interactPressed) {
+            activeInteractable = null;
+            return;
+        }
 
         if (currentInteractable == null) {
+            activeInteractable = null;
             interactionIndicatorVisible = false;
             return;
         }
 
-        if (safeInput.isInteractPressed()) {
-            currentInteractable.interact(player);
-            interactionIndicatorVisible = !interactionIndicatorVisible;
+        if (activeInteractable == null) {
+            activeInteractable = currentInteractable;
+        } else if (activeInteractable != currentInteractable) {
+            // Switching/losing station resets interaction state for this frame.
+            activeInteractable = null;
+            return;
+        }
+
+        activeInteractable.interact(player, delta);
+
+        if (activeInteractable instanceof InteractiveObject station && !station.hasTask()) {
+            activeInteractable = null;
         }
     }
 
@@ -144,5 +167,6 @@ public class GameWorld {
     public float getInteractRadius() { return interactionSystem.getInteractRadius(); }
     public boolean isInteractionIndicatorVisible() { return interactionIndicatorVisible; }
     public boolean isNearInteractable() { return currentInteractable != null; }
-    public Optional<Interactable> getCurrentInteractable() { return Optional.ofNullable(currentInteractable); }
+    public Interactable getActiveInteractable() { return activeInteractable; }
+    public Interactable getCurrentInteractable() { return currentInteractable; }
 }

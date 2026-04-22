@@ -19,7 +19,7 @@ class TaskCoverageTest {
         WifiFixTask task = new WifiFixTask();
         Player player = new Player(0f, 0f);
 
-        task.process(player);
+        task.process(player, 0.1f);
         assertTrue(task.getProgress() > 0f);
 
         task.reset();
@@ -36,8 +36,8 @@ class TaskCoverageTest {
         ServerMaintenanceTask serverTask = new ServerMaintenanceTask();
         PrinterRepairTask printerTask = new PrinterRepairTask();
 
-        serverTask.process(player);
-        printerTask.process(player);
+        serverTask.process(player, 0.1f);
+        printerTask.process(player, 0.1f);
 
         assertTrue(serverTask.getProgress() > 0f);
         assertTrue(printerTask.getProgress() > 0f);
@@ -51,7 +51,7 @@ class TaskCoverageTest {
         manager.assignNextTask(station);
 
         assertTrue(station.hasTask());
-        assertFalse(station.isAvailable());
+        assertTrue(station.isAvailable());
         assertTrue(manager.hasTasksLeft());
     }
 
@@ -79,6 +79,29 @@ class TaskCoverageTest {
         assertNotNull(new HardwareTask());
     }
 
+    @Test
+    void stationInteractionProcessesTaskAndCompletesSafely() {
+        TestStation station = new TestStation();
+        Player player = new Player(0f, 0f);
+
+        station.assignTask(new QuickTask());
+        station.interact(player, 0.1f);
+
+        assertFalse(station.hasTask());
+        assertTrue(station.isAvailable());
+    }
+
+    @Test
+    void stationInteractionWithoutTaskDoesNotThrow() {
+        TestStation station = new TestStation();
+        Player player = new Player(0f, 0f);
+
+        station.interact(player, 0.1f);
+
+        assertFalse(station.hasTask());
+        assertTrue(station.isAvailable());
+    }
+
     private static final class TestStation extends InteractiveObject {
 
         private TestStation() {
@@ -86,7 +109,8 @@ class TaskCoverageTest {
         }
 
         @Override
-        public void interact(Player player) {
+        public void interact(Player player, float delta) {
+            super.interact(player, 0.1f);
         }
 
         @Override
@@ -96,9 +120,17 @@ class TaskCoverageTest {
         @Override
         public void render(SpriteBatch batch) {
         }
+    }
 
-        boolean hasTask() {
-            return curTask != null;
+    private static final class QuickTask extends Task {
+
+        private QuickTask() {
+            super("Quick", 1, 0.1f);
+        }
+
+        @Override
+        public void process(Player player, float delta) {
+            progress = timeRequired;
         }
     }
 }

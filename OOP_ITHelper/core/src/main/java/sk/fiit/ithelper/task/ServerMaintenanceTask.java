@@ -9,8 +9,7 @@ public class ServerMaintenanceTask extends Task {
     }
 
     @Override
-    public void process(Player player) {
-        //  сделать нормальную механику
-        progress += 0.2f;
+    public void process(Player player, float delta) {
+        progress += delta;
     }
 }

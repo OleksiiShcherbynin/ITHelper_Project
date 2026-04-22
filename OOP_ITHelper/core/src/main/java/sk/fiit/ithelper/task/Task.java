@@ -18,7 +18,7 @@ public abstract class Task {
     }
 
     // каждому свой будет
-    public abstract void process(Player player);
+    public abstract void process(Player player, float delta);
 
     public boolean isCompleted() {
         return progress >= timeRequired;
@@ -36,6 +36,7 @@ public abstract class Task {
     public String getName()        { return name; }
     public int getDifficulty()     { return difficulty; }
     public float getProgress()     { return progress; }
+    public float getTimeRequired() { return timeRequired; }
 
 
 

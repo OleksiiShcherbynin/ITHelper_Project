@@ -1,4 +1,14 @@
 package sk.fiit.ithelper.task;
 
-public class HardwareTask {
+import sk.fiit.ithelper.entity.Player;
+
+public class HardwareTask extends Task {
+    public HardwareTask() {
+        super("Hardware Fix", 1, 10f);
+    }
+
+    @Override
+    public void process(Player player, float delta) {
+        progress += delta;
+    }
 }

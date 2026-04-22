@@ -1,8 +1,10 @@
 package sk.fiit.ithelper.core;
 
+import com.badlogic.gdx.math.Rectangle;
 import sk.fiit.ithelper.entity.Player;
 import sk.fiit.ithelper.entity.RoomObject;
 import sk.fiit.ithelper.interfaces.Interactable;
+import sk.fiit.ithelper.station.InteractiveObject;
 
 import java.util.List;
 
@@ -20,7 +22,7 @@ public class InteractionSystem {
         this.interactRadius = (interactRadius > 0f) ? interactRadius : DEFAULT_INTERACT_RADIUS;
     }
 
-    public boolean tryInteract(Player player, List<RoomObject> objects, boolean interactPressed) {
+    public boolean tryInteract(Player player, List<RoomObject> objects, boolean interactPressed, float delta) {
         if (!interactPressed || player == null || objects == null || objects.isEmpty()) {
             return false;
         }
@@ -30,7 +32,7 @@ public class InteractionSystem {
             return false;
         }
 
-        target.interact(player);
+        target.interact(player, delta);
         return true;
     }
 
@@ -50,8 +52,12 @@ public class InteractionSystem {
                 continue;
             }
 
+            if (!isWithinInteractionZone(player, obj)) {
+                continue;
+            }
+
             float dist = (float) Math.hypot(obj.getX() - player.getX(), obj.getY() - player.getY());
-            if (dist <= interactRadius && dist < nearestDistance) {
+            if (dist < nearestDistance) {
                 nearestDistance = dist;
                 nearest = interactable;
             }
@@ -62,6 +68,26 @@ public class InteractionSystem {
 
     public float getInteractRadius() {
         return interactRadius;
+    }
+
+    private boolean isWithinInteractionZone(Player player, RoomObject obj) {
+        Rectangle playerBounds = player.getBounds();
+        Rectangle expandedPlayer = new Rectangle(
+            playerBounds.x - interactRadius,
+            playerBounds.y - interactRadius,
+            playerBounds.width + interactRadius * 2f,
+            playerBounds.height + interactRadius * 2f
+        );
+
+        Rectangle targetBounds;
+        if (obj instanceof InteractiveObject interactiveObject) {
+            targetBounds = interactiveObject.getBounds();
+        } else {
+            // Fallback for generic interactables used in tests or future lightweight entities.
+            targetBounds = new Rectangle(obj.getX(), obj.getY(), 1f, 1f);
+        }
+
+        return expandedPlayer.overlaps(targetBounds);
     }
 }
 
