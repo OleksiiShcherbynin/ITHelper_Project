@@ -10,7 +10,7 @@ import java.util.List;
 
 public class InteractionSystem {
 
-    private static final float DEFAULT_INTERACT_RADIUS = 80f;
+    private static final float DEFAULT_INTERACT_RADIUS = 25f;
 
     private final float interactRadius;
 
