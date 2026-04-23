@@ -12,6 +12,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class GameWorldTest {
@@ -54,16 +55,44 @@ class GameWorldTest {
     }
 
     @Test
-    void interactionInputNearStationTogglesIndicator() {
+    void interactionInputNearStationStartsInteractionOnJustPress() {
         Player player = new Player(100f, 100f);
         TestInteractableObject station = new TestInteractableObject(130f, 100f, true);
         GameWorld world = createWorld(player, List.of(station), List.of(), rectangleWorldBounds(0f, 0f, 500f, 500f));
 
-        world.update(0.016f, new WorldInputState(0f, 0f, true));
+        world.update(0.016f, new WorldInputState(0f, 0f, true, true));
 
         assertTrue(world.isNearInteractable());
         assertTrue(world.isInteractionIndicatorVisible());
+        assertEquals(station, world.getActiveInteractable());
         assertEquals(1, station.getInteractCalls());
+    }
+
+    @Test
+    void secondJustPressStopsInteraction() {
+        Player player = new Player(100f, 100f);
+        TestInteractableObject station = new TestInteractableObject(130f, 100f, true);
+        GameWorld world = createWorld(player, List.of(station), List.of(), rectangleWorldBounds(0f, 0f, 500f, 500f));
+
+        world.update(0.016f, new WorldInputState(0f, 0f, true, true));
+        world.update(0.016f, new WorldInputState(0f, 0f, true, true));
+
+        assertNull(world.getActiveInteractable());
+        assertEquals(1, station.getInteractCalls());
+    }
+
+    @Test
+    void leavingInteractionRadiusResetsActiveState() {
+        Player player = new Player(100f, 100f);
+        TestInteractableObject station = new TestInteractableObject(130f, 100f, true);
+        GameWorld world = createWorld(player, List.of(station), List.of(), rectangleWorldBounds(0f, 0f, 500f, 500f));
+
+        world.update(0.016f, new WorldInputState(0f, 0f, true, true));
+        player.setPosition(400f, 400f);
+        world.update(0.016f, WorldInputState.none());
+
+        assertNull(world.getActiveInteractable());
+        assertFalse(world.isNearInteractable());
     }
 
     @Test
@@ -72,7 +101,7 @@ class GameWorldTest {
         TestInteractableObject farStation = new TestInteractableObject(400f, 400f, true);
         GameWorld world = createWorld(player, List.of(farStation), List.of(), rectangleWorldBounds(0f, 0f, 500f, 500f));
 
-        world.update(0.016f, new WorldInputState(0f, 0f, true));
+        world.update(0.016f, new WorldInputState(0f, 0f, true, true));
 
         assertFalse(world.isNearInteractable());
         assertFalse(world.isInteractionIndicatorVisible());

@@ -66,11 +66,12 @@ class TaskCoverageTest {
         Queue<Task> queue = (Queue<Task>) queueField.get(manager);
         queue.clear();
 
-        manager.assignNextTask(station);
+        boolean assigned = manager.assignNextTask(station);
 
-        assertFalse(station.hasTask());
+        assertTrue(assigned);
+        assertTrue(station.hasTask());
         assertTrue(station.isAvailable());
-        assertFalse(manager.hasTasksLeft());
+        assertTrue(manager.hasTasksLeft());
     }
 
     @Test
