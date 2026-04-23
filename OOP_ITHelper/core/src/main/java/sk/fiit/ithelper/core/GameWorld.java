@@ -24,12 +24,13 @@ public class GameWorld {
 
     private final GameTimer gameTimer;
 
-    private Player player;
+    private final Player player;
     private final List<RoomObject> objects; // предметы
 
     private final List<Rectangle> collisionBlocks;
     private final PlayerMovementSystem movementSystem;
     private final InteractionSystem interactionSystem;
+    private final NpcSpawnSystem npcSpawnSystem;
     private final TaskManager taskManager;
     private final boolean autoAssignTasks;
 
@@ -58,7 +59,7 @@ public class GameWorld {
         Player initialPlayer,
         List<RoomObject> initialObjects
     ) {
-        this(worldWidth, worldHeight, collisionBlocks, movementBoundary, initialPlayer, initialObjects, initialObjects == null);
+        this(worldWidth, worldHeight, collisionBlocks, movementBoundary, initialPlayer, initialObjects, false);
     }
 
     GameWorld(
@@ -75,6 +76,7 @@ public class GameWorld {
         this.collisionBlocks = (collisionBlocks == null) ? new ArrayList<>() : new ArrayList<>(collisionBlocks);
         this.movementSystem = new PlayerMovementSystem();
         this.interactionSystem = new InteractionSystem();
+        this.npcSpawnSystem = new NpcSpawnSystem();
         this.taskManager = new TaskManager();
         this.autoAssignTasks = autoAssignTasks;
         this.interactionIndicatorVisible = false;
@@ -86,7 +88,6 @@ public class GameWorld {
 
         if (initialObjects == null) {
             initStations();
-            assignTasksToFreeStations();
         } else {
             objects.addAll(initialObjects);
         }
@@ -124,6 +125,8 @@ public class GameWorld {
         interactionIndicatorVisible = currentInteractable != null;
 
         updateInteractionState(delta, safeInput.isInteractPressed(), safeInput.isInteractJustPressed());
+
+        npcSpawnSystem.update(delta, objects, taskManager);
 
         if (autoAssignTasks) {
             assignTasksToFreeStations();
@@ -244,4 +247,5 @@ public class GameWorld {
     public boolean isNearInteractable() { return currentInteractable != null; }
     public Interactable getActiveInteractable() { return activeInteractable; }
     public Interactable getCurrentInteractable() { return currentInteractable; }
+    public List<sk.fiit.ithelper.entity.Npc> getNpcs() { return npcSpawnSystem.getActiveNpcs(); }
 }

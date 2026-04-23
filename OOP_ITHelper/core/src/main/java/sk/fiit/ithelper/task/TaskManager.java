@@ -31,18 +31,27 @@ public class TaskManager {
             return false;
         }
 
+        Task next = takeNextTask();
+        if (next == null) {
+            return false;
+        }
+
+        station.assignTask(next);
+        return true;
+    }
+
+    public Task takeNextTask() {
         if (Queue.isEmpty()) {
             fillQueue();
         }
 
         Task next = Queue.poll();
         if (next == null) {
-            return false;
+            return null;
         }
 
-        station.assignTask(next);
         Queue.add(makeRandomTask());
-        return true;
+        return next;
     }
 
     private Task makeRandomTask() {

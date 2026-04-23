@@ -9,20 +9,30 @@ public class Npc extends Character {
 
     private static final float HITBOX_WIDTH = 28f;
     private static final float HITBOX_HEIGHT = 40f;
-    private static final float WAYPOINT_REACH_DISTANCE = 15f;
+    private static final float RENDER_WIDTH = 88f;
+    private static final float RENDER_HEIGHT = 96f;
+    private static final float WAYPOINT_REACH_DISTANCE = 14f;
+    private static final float WALK_FRAME_DURATION = 0.12f;
+    private static final int WALK_FRAMES = 8;
+    private static final int WALK_START_COLUMN = 1;
+    private static final int SHEET_ROWS = 4;
+    private static final int SHEET_COLUMNS = 13;
 
     private NpcState state;
     private InteractiveObject targetStation;
     private Task assignedTask;
     private final Rectangle bounds;
 
-    private float[] waypoints;
+    private float[] pathToStation;
+    private float[] pathToExit;
     private int currentWaypointIndex;
     private float waitTimer;
-    private float stateChangeTime;
+    private boolean taskDelivered;
 
     private float animationTime;
     private Player.Facing facing = Player.Facing.FRONT;
+    private boolean moving;
+    private float waitTimeout = 2.5f;
 
     public Npc(float x, float y, String name) {
         super(x, y, 150f, name);
@@ -30,75 +40,107 @@ public class Npc extends Character {
         this.bounds = new Rectangle(x - HITBOX_WIDTH / 2f, y, HITBOX_WIDTH, HITBOX_HEIGHT);
         this.currentWaypointIndex = 0;
         this.waitTimer = 0f;
-        this.stateChangeTime = 0f;
+        this.taskDelivered = false;
         this.animationTime = 0f;
     }
 
-    public void setWaypoints(float[] points) {
-        this.waypoints = points;
+    public void setPaths(float[] toStation, float[] toExit) {
+        this.pathToStation = toStation;
+        this.pathToExit = toExit;
         this.currentWaypointIndex = 0;
     }
 
     public void setTargetStation(InteractiveObject station) {
         this.targetStation = station;
-        this.state = NpcState.MOVING_TO_STATION;
     }
 
     public void setAssignedTask(Task task) {
         this.assignedTask = task;
     }
 
+    public void setSpeed(float speed) {
+        if (speed > 0f) {
+            this.speed = speed;
+        }
+    }
+
+    public void setWaitTimeout(float waitTimeout) {
+        if (waitTimeout > 0f) {
+            this.waitTimeout = waitTimeout;
+        }
+    }
+
+    public void clearAssignedTask() {
+        this.assignedTask = null;
+    }
+
+    public void beginLeaving() {
+        this.state = NpcState.LEAVING;
+        this.currentWaypointIndex = 0;
+        this.waitTimer = 0f;
+        this.moving = true;
+    }
+
+    public void markTaskDelivered() {
+        this.taskDelivered = true;
+    }
+
+    public boolean isTaskDelivered() {
+        return taskDelivered;
+    }
+
     @Override
     public void update(float delta) {
-        stateChangeTime += delta;
-
         switch (state) {
             case SPAWNED:
-                if (waypoints != null && waypoints.length >= 2) {
+                if (pathToStation != null && pathToStation.length >= 2) {
                     state = NpcState.MOVING_TO_STATION;
                 }
                 break;
 
             case MOVING_TO_STATION:
-                moveAlongWaypoints(delta);
+                moving = moveAlongPath(pathToStation, delta);
+                if (!moving) {
+                    state = NpcState.AT_STATION;
+                    waitTimer = 0f;
+                }
                 break;
 
             case AT_STATION:
                 waitTimer += delta;
-                if (waitTimer > 2f) {
-                    state = NpcState.LEAVING;
-                    waitTimer = 0f;
-                    currentWaypointIndex = 0;
+                if (waitTimer > waitTimeout) {
+                    beginLeaving();
                 }
                 break;
 
             case LEAVING:
-                moveAlongWaypoints(delta);
+                moving = moveAlongPath(pathToExit, delta);
+                if (!moving) {
+                    state = NpcState.DONE;
+                }
                 break;
 
             case DONE:
+                moving = false;
                 break;
         }
 
         syncBounds();
-        updateAnimation();
+        updateAnimation(delta);
     }
 
-    private void moveAlongWaypoints(float delta) {
-        if (waypoints == null || waypoints.length < 2) {
-            return;
+    private boolean moveAlongPath(float[] path, float delta) {
+        if (path == null || path.length < 2) {
+            return false;
         }
 
         int idx = currentWaypointIndex * 2;
-        if (idx + 1 >= waypoints.length) {
-            if (state == NpcState.LEAVING) {
-                state = NpcState.DONE;
-            }
-            return;
+        if (idx + 1 >= path.length) {
+            return false;
         }
 
-        float targetX = waypoints[idx];
-        float targetY = waypoints[idx + 1];
+        float targetX = path[idx];
+        float targetY = path[idx + 1];
 
         float dx = targetX - x;
         float dy = targetY - y;
@@ -106,7 +148,7 @@ public class Npc extends Character {
 
         if (distance < WAYPOINT_REACH_DISTANCE) {
             currentWaypointIndex++;
-            return;
+            return currentWaypointIndex * 2 + 1 < path.length;
         }
 
         float moveStep = speed * delta;
@@ -117,6 +159,7 @@ public class Npc extends Character {
         y += moveY;
 
         updateFacing(dx, dy);
+        return true;
     }
 
     private void updateFacing(float moveX, float moveY) {
@@ -131,8 +174,10 @@ public class Npc extends Character {
         }
     }
 
-    private void updateAnimation() {
-        animationTime += 0.016f;
+    private void updateAnimation(float delta) {
+        if (moving) {
+            animationTime += delta;
+        }
     }
 
     private void syncBounds() {
@@ -152,12 +197,16 @@ public class Npc extends Character {
 
     @Override
     public void render(SpriteBatch batch) {
-
+        // пока оставляем без спрайта: NPC будут видны после подключения их текстуры
     }
 
     public NpcState getState() { return state; }
-    public void setState(NpcState newState) { this.state = newState; this.stateChangeTime = 0f; }
+    public void setState(NpcState newState) { this.state = newState; }
     public InteractiveObject getTargetStation() { return targetStation; }
     public Task getAssignedTask() { return assignedTask; }
     public Rectangle getBounds() { return bounds; }
+    public boolean isDone() { return state == NpcState.DONE; }
+    public Player.Facing getFacing() { return facing; }
+    public boolean isMoving() { return moving; }
+    public float getAnimationTime() { return animationTime; }
 }
