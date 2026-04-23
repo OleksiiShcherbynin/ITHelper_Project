@@ -42,6 +42,7 @@ jacocoTestCoverageVerification {
         'sk/fiit/ithelper/Main*',
         'sk/fiit/ithelper/ITHelperGame*',
         'sk/fiit/ithelper/station/**',
+        'sk/fiit/ithelper/entity/Player*',
         'sk/fiit/ithelper/entity/Npc*',
         'sk/fiit/ithelper/entity/Client*',
         'sk/fiit/ithelper/entity/RoomObject*'

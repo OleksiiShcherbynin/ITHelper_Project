@@ -20,6 +20,8 @@ import sk.fiit.ithelper.ITHelperGame;
 import sk.fiit.ithelper.core.GameWorld;
 import sk.fiit.ithelper.core.WorldInputProvider;
 import sk.fiit.ithelper.core.WorldInputState;
+import sk.fiit.ithelper.interfaces.Interactable;
+import sk.fiit.ithelper.station.InteractiveObject;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -142,18 +144,24 @@ public class GameScreen implements Screen {
 
         String timeStr = "Time: " + gameWorld.getGameTimer().toString();
         font.draw(batch, timeStr, hudX + 20, hudTop - 20);
+        font.draw(batch, "Score: " + gameWorld.getPlayer().getScore(), hudX + 20, hudTop - 45);
 
         if (gameState == GameState.PAUSED) {
             font.draw(batch, "PAUSED (P)", camera.position.x - 60, hudTop - 20);
         }
 
-        sk.fiit.ithelper.interfaces.Interactable nearest = gameWorld.getCurrentInteractable();
-        if (nearest != null) {
-            String hint = nearest.getInteractionHint();
-            font.draw(batch, hint, camera.position.x - 40, camera.position.y + 100);
+        Interactable nearest = gameWorld.getCurrentInteractable();
+        Interactable active = gameWorld.getActiveInteractable();
 
-            if (nearest instanceof sk.fiit.ithelper.station.InteractiveObject station) {
-                if (gameWorld.getActiveInteractable() == station && station.hasTask()) {
+        if (active != null) {
+            font.draw(batch, "Active: " + active.getName(), hudX + 20, hudTop - 70);
+        }
+
+        if (nearest != null) {
+            font.draw(batch, "[E] Interact - " + nearest.getName(), camera.position.x - 95, camera.position.y + 100);
+
+            if (nearest instanceof InteractiveObject station) {
+                if (active == station && station.hasTask()) {
                     float prog = station.getTaskProgress();
                     float req = station.getTaskRequiredTime();
                     int percent = (int) Math.min(100, (prog / req) * 100);
@@ -161,7 +169,7 @@ public class GameScreen implements Screen {
                 }
             }
         }
-        
+
         batch.end();
 
 
