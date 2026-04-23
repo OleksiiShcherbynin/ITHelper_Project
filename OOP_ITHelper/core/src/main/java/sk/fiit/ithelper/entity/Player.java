@@ -35,6 +35,7 @@ public class Player extends Character {
     private static final float RENDER_HEIGHT = 96f;
 
     private final Rectangle bounds = new Rectangle();
+    private int score;
     private TextureRegion[][] frames;
     private Facing facing = Facing.FRONT;
     private boolean moving;
@@ -42,6 +43,7 @@ public class Player extends Character {
 
     public Player(float x, float y) {
         super(x, y, 200f, "Player");
+        this.score = 0;
         syncBounds();
     }
 
@@ -78,6 +80,16 @@ public class Player extends Character {
     }
 
     public float getSpeed() { return speed; }
+
+    public int getScore() {
+        return score;
+    }
+
+    public void addScore(int points) {
+        if (points > 0) {
+            score += points;
+        }
+    }
 
     public void setPosition(float x, float y) {
         this.x = x;

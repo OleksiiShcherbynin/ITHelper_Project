@@ -18,7 +18,8 @@ public class GdxWorldInputProvider implements WorldInputProvider {
         if (Gdx.input.isKeyPressed(Input.Keys.W) || Gdx.input.isKeyPressed(Input.Keys.UP))    moveY += 1f;
 
         boolean interactPressed = Gdx.input.isKeyPressed(Input.Keys.E);
-        return new WorldInputState(moveX, moveY, interactPressed);
+        boolean interactJustPressed = Gdx.input.isKeyJustPressed(Input.Keys.E);
+        return new WorldInputState(moveX, moveY, interactPressed, interactJustPressed);
     }
 }
 

@@ -14,6 +14,7 @@ public abstract class InteractiveObject extends RoomObject implements Interactab
 
     protected String name;
     protected boolean available;
+    protected boolean inProgress;
     protected Task curTask;
     protected Texture texture;
     protected float width = 164f;
@@ -24,6 +25,7 @@ public abstract class InteractiveObject extends RoomObject implements Interactab
         super(x, y);
         this.name = name;
         this.available = true;
+        this.inProgress = false;
     }
 
     protected void loadTexture(String path) {
@@ -48,26 +50,58 @@ public abstract class InteractiveObject extends RoomObject implements Interactab
     public boolean isAvailable() { return available; }
 
     @Override
-    public String getInteractionHint() { return available ? "Press E to work" : "Busy";
+    public String getInteractionHint() {
+        if (!available) {
+            return "Busy";
+        }
+        if (curTask == null) {
+            return "Press E (No task)";
+        }
+        return inProgress ? "Press E to stop" : "Press E to work";
     }
 
     // класть таски
     public void assignTask(Task task) {
         this.curTask = task;
         this.available = true;
+        this.inProgress = false;
     }
 
 
-    public void setAvailable(boolean available) { this.available = available; }
+    public void setAvailable(boolean available) {
+        this.available = available;
+        if (!available) {
+            this.inProgress = false;
+        }
+    }
+
+    public boolean isInProgress() {
+        return inProgress;
+    }
+
+    public void startInteraction() {
+        if (!available) {
+            return;
+        }
+        inProgress = true;
+    }
+
+    public void stopInteraction() {
+        inProgress = false;
+    }
 
     public boolean hasTask() {
         return curTask != null;
     }
 
+    public Task getCurrentTask() {
+        return curTask;
+    }
+
     public float getTaskProgress() {
         return curTask != null ? curTask.getProgress() : 0f;
     }
-    
+
     public float getTaskRequiredTime() {
         return curTask != null ? curTask.getTimeRequired() : 1f;
     }
@@ -75,6 +109,7 @@ public abstract class InteractiveObject extends RoomObject implements Interactab
     protected void finishTask() {
         curTask = null;
         available = true;
+        inProgress = false;
     }
 
     @Override

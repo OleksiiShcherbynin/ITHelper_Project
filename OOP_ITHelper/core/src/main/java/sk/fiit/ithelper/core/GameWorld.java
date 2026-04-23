@@ -9,6 +9,8 @@ import sk.fiit.ithelper.station.SparePartsRack;
 import sk.fiit.ithelper.station.WifiStation;
 import sk.fiit.ithelper.station.Printer;
 import sk.fiit.ithelper.station.InteractiveObject;
+import sk.fiit.ithelper.task.Task;
+import sk.fiit.ithelper.task.TaskManager;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -16,6 +18,8 @@ import java.util.List;
 
 
 public class GameWorld {
+
+    private static final int SCORE_PER_DIFFICULTY = 100;
 
     private final GameTimer gameTimer;
 
@@ -25,6 +29,8 @@ public class GameWorld {
     private final List<Rectangle> collisionBlocks;
     private final PlayerMovementSystem movementSystem;
     private final InteractionSystem interactionSystem;
+    private final TaskManager taskManager;
+    private final boolean autoAssignTasks;
 
     private boolean interactionIndicatorVisible;
     private final float[] movementBoundary;
@@ -51,11 +57,25 @@ public class GameWorld {
         Player initialPlayer,
         List<RoomObject> initialObjects
     ) {
+        this(worldWidth, worldHeight, collisionBlocks, movementBoundary, initialPlayer, initialObjects, initialObjects == null);
+    }
+
+    GameWorld(
+        float worldWidth,
+        float worldHeight,
+        List<Rectangle> collisionBlocks,
+        float[] movementBoundary,
+        Player initialPlayer,
+        List<RoomObject> initialObjects,
+        boolean autoAssignTasks
+    ) {
         gameTimer   = new GameTimer();
         objects     = new ArrayList<>();
         this.collisionBlocks = (collisionBlocks == null) ? new ArrayList<>() : new ArrayList<>(collisionBlocks);
         this.movementSystem = new PlayerMovementSystem();
         this.interactionSystem = new InteractionSystem();
+        this.taskManager = new TaskManager();
+        this.autoAssignTasks = autoAssignTasks;
         this.interactionIndicatorVisible = false;
         this.movementBoundary = sanitizeMovementBoundary(movementBoundary, worldWidth, worldHeight);
         this.currentInteractable = null;
@@ -65,6 +85,7 @@ public class GameWorld {
 
         if (initialObjects == null) {
             initStations();
+            assignTasksToFreeStations();
         } else {
             objects.addAll(initialObjects);
         }
@@ -100,34 +121,86 @@ public class GameWorld {
         currentInteractable = interactionSystem.findNearestInteractable(player, objects);
         interactionIndicatorVisible = currentInteractable != null;
 
-        updateInteractionState(delta, safeInput.isInteractPressed());
+        updateInteractionState(delta, safeInput.isInteractPressed(), safeInput.isInteractJustPressed());
+
+        if (autoAssignTasks) {
+            assignTasksToFreeStations();
+        }
     }
 
-    private void updateInteractionState(float delta, boolean interactPressed) {
-        if (!interactPressed) {
-            activeInteractable = null;
+    private void updateInteractionState(float delta, boolean interactPressed, boolean interactJustPressed) {
+        if (!isActiveStationStillValid()) {
+            stopActiveInteraction();
+        }
+
+        if (interactJustPressed) {
+            if (currentInteractable == null) {
+                stopActiveInteraction();
+            } else if (activeInteractable == currentInteractable) {
+                stopActiveInteraction();
+            } else {
+                stopActiveInteraction();
+                activeInteractable = currentInteractable;
+                if (activeInteractable instanceof InteractiveObject station) {
+                    station.startInteraction();
+                }
+            }
+        }
+
+        if (!interactPressed || activeInteractable == null) {
             return;
         }
 
-        if (currentInteractable == null) {
-            activeInteractable = null;
-            interactionIndicatorVisible = false;
+        if (activeInteractable instanceof InteractiveObject station) {
+            if (!station.hasTask()) {
+                return;
+            }
+
+            Task taskBeforeInteract = station.getCurrentTask();
+            station.interact(player, delta);
+            if (!station.hasTask()) {
+                awardScoreForCompletedTask(taskBeforeInteract);
+                stopActiveInteraction();
+            }
+        } else {
+            activeInteractable.interact(player, delta);
+        }
+    }
+
+    private void awardScoreForCompletedTask(Task completedTask) {
+        if (completedTask == null) {
             return;
         }
+        int points = Math.max(1, completedTask.getDifficulty()) * SCORE_PER_DIFFICULTY;
+        player.addScore(points);
+    }
 
+    private void assignTasksToFreeStations() {
+        for (RoomObject object : objects) {
+            if (object instanceof InteractiveObject station && !station.hasTask()) {
+                taskManager.assignNextTask(station);
+            }
+        }
+    }
+
+    private boolean isActiveStationStillValid() {
         if (activeInteractable == null) {
-            activeInteractable = currentInteractable;
-        } else if (activeInteractable != currentInteractable) {
-            // Switching/losing station resets interaction state for this frame.
-            activeInteractable = null;
-            return;
+            return true;
         }
-
-        activeInteractable.interact(player, delta);
-
-        if (activeInteractable instanceof InteractiveObject station && !station.hasTask()) {
-            activeInteractable = null;
+        if (currentInteractable == null) {
+            return false;
         }
+        if (activeInteractable != currentInteractable) {
+            return false;
+        }
+        return interactionSystem.isWithinInteractionZone(player, activeInteractable);
+    }
+
+    private void stopActiveInteraction() {
+        if (activeInteractable instanceof InteractiveObject station) {
+            station.stopInteraction();
+        }
+        activeInteractable = null;
     }
 
     private float[] sanitizeMovementBoundary(float[] inputBoundary, float worldWidth, float worldHeight) {

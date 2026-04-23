@@ -70,7 +70,18 @@ public class InteractionSystem {
         return interactRadius;
     }
 
-    private boolean isWithinInteractionZone(Player player, RoomObject obj) {
+    public boolean isWithinInteractionZone(Player player, Interactable interactable) {
+        if (!(interactable instanceof RoomObject roomObject)) {
+            return false;
+        }
+        return isWithinInteractionZone(player, roomObject);
+    }
+
+    public boolean isWithinInteractionZone(Player player, RoomObject obj) {
+        if (player == null || obj == null) {
+            return false;
+        }
+
         Rectangle playerBounds = player.getBounds();
         Rectangle expandedPlayer = new Rectangle(
             playerBounds.x - interactRadius,

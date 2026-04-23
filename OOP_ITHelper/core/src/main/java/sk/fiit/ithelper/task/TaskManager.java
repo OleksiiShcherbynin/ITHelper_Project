@@ -26,12 +26,23 @@ public class TaskManager {
     }
 
     // взять задание - положить новое
-    public void assignNextTask(InteractiveObject station) {
-        if (Queue.isEmpty()) return;
+    public boolean assignNextTask(InteractiveObject station) {
+        if (station == null || !station.isAvailable() || station.hasTask()) {
+            return false;
+        }
+
+        if (Queue.isEmpty()) {
+            fillQueue();
+        }
 
         Task next = Queue.poll();
+        if (next == null) {
+            return false;
+        }
+
         station.assignTask(next);
         Queue.add(makeRandomTask());
+        return true;
     }
 
     private Task makeRandomTask() {
