@@ -8,6 +8,7 @@ import sk.fiit.ithelper.station.ServerRack;
 import sk.fiit.ithelper.station.SparePartsRack;
 import sk.fiit.ithelper.station.WifiStation;
 import sk.fiit.ithelper.station.Printer;
+import sk.fiit.ithelper.station.ReceptionDesk;
 import sk.fiit.ithelper.station.InteractiveObject;
 import sk.fiit.ithelper.task.Task;
 import sk.fiit.ithelper.task.TaskManager;
@@ -100,6 +101,7 @@ public class GameWorld {
         objects.add(new ServerRack(425, 160, 170.667f, 250f));
         objects.add(new WifiStation(1383, 72, 240.6667f, 196f));
         objects.add(new SparePartsRack(230, 71, 202.333f, 204.667f));
+        objects.add(new ReceptionDesk(1080, 150, 1020f, 130f));
     }
 
 
