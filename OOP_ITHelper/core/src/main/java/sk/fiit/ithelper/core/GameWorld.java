@@ -31,6 +31,7 @@ public class GameWorld {
     private final PlayerMovementSystem movementSystem;
     private final InteractionSystem interactionSystem;
     private final NpcSpawnSystem npcSpawnSystem;
+    private final GameConfig gameConfig;
     private final TaskManager taskManager;
     private final boolean autoAssignTasks;
 
@@ -59,7 +60,7 @@ public class GameWorld {
         Player initialPlayer,
         List<RoomObject> initialObjects
     ) {
-        this(worldWidth, worldHeight, collisionBlocks, movementBoundary, initialPlayer, initialObjects, false);
+        this(worldWidth, worldHeight, collisionBlocks, movementBoundary, initialPlayer, initialObjects, false, GameConfig.defaults());
     }
 
     GameWorld(
@@ -71,12 +72,31 @@ public class GameWorld {
         List<RoomObject> initialObjects,
         boolean autoAssignTasks
     ) {
+        this(worldWidth, worldHeight, collisionBlocks, movementBoundary, initialPlayer, initialObjects, autoAssignTasks, GameConfig.defaults());
+    }
+
+    GameWorld(
+        float worldWidth,
+        float worldHeight,
+        List<Rectangle> collisionBlocks,
+        float[] movementBoundary,
+        Player initialPlayer,
+        List<RoomObject> initialObjects,
+        boolean autoAssignTasks,
+        GameConfig gameConfig
+    ) {
         gameTimer   = new GameTimer();
         objects     = new ArrayList<>();
         this.collisionBlocks = (collisionBlocks == null) ? new ArrayList<>() : new ArrayList<>(collisionBlocks);
         this.movementSystem = new PlayerMovementSystem();
         this.interactionSystem = new InteractionSystem();
-        this.npcSpawnSystem = new NpcSpawnSystem();
+        this.gameConfig = (gameConfig == null) ? GameConfig.defaults() : gameConfig;
+        this.npcSpawnSystem = new NpcSpawnSystem(
+            this.gameConfig.getNpcSpawnInterval(),
+            this.gameConfig.getMaxActiveNpcs(),
+            this.gameConfig.getNpcWaitTimeout(),
+            this.gameConfig.getNpcSpeed()
+        );
         this.taskManager = new TaskManager();
         this.autoAssignTasks = autoAssignTasks;
         this.interactionIndicatorVisible = false;
@@ -248,4 +268,5 @@ public class GameWorld {
     public Interactable getActiveInteractable() { return activeInteractable; }
     public Interactable getCurrentInteractable() { return currentInteractable; }
     public List<sk.fiit.ithelper.entity.Npc> getNpcs() { return npcSpawnSystem.getActiveNpcs(); }
+    public GameConfig getGameConfig() { return gameConfig; }
 }
