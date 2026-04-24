@@ -8,18 +8,27 @@ import sk.fiit.ithelper.station.InteractiveObject;
 
 import java.util.List;
 
+import java.util.HashMap;
+import java.util.Map;
+
 public class InteractionSystem {
 
     private static final float DEFAULT_INTERACT_RADIUS = 25f;
 
     private final float interactRadius;
+    private final Map<String, Rectangle> interactionZones;
 
     public InteractionSystem() {
-        this(DEFAULT_INTERACT_RADIUS);
+        this(DEFAULT_INTERACT_RADIUS, new HashMap<>());
     }
 
     public InteractionSystem(float interactRadius) {
+        this(interactRadius, new HashMap<>());
+    }
+
+    public InteractionSystem(float interactRadius, Map<String, Rectangle> interactionZones) {
         this.interactRadius = (interactRadius > 0f) ? interactRadius : DEFAULT_INTERACT_RADIUS;
+        this.interactionZones = interactionZones != null ? interactionZones : new HashMap<>();
     }
 
     public boolean tryInteract(Player player, List<RoomObject> objects, boolean interactPressed, float delta) {
@@ -82,6 +91,15 @@ public class InteractionSystem {
             return false;
         }
 
+        if (obj instanceof InteractiveObject interactiveObject) {
+            String stationId = interactiveObject.getStationId();
+            if (interactionZones.containsKey(stationId)) {
+                Rectangle zone = interactionZones.get(stationId);
+                return player.getBounds().overlaps(zone);
+            }
+        }
+
+        
         Rectangle playerBounds = player.getBounds();
         Rectangle expandedPlayer = new Rectangle(
             playerBounds.x - interactRadius,
@@ -94,11 +112,9 @@ public class InteractionSystem {
         if (obj instanceof InteractiveObject interactiveObject) {
             targetBounds = interactiveObject.getBounds();
         } else {
-            // Fallback for generic interactables used in tests or future lightweight entities.
             targetBounds = new Rectangle(obj.getX(), obj.getY(), 1f, 1f);
         }
 
         return expandedPlayer.overlaps(targetBounds);
     }
 }
-

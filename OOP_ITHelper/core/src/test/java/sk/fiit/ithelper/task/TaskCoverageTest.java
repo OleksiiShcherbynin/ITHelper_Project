@@ -133,6 +133,11 @@ class TaskCoverageTest {
         public void process(Player player, float delta) {
             progress = timeRequired;
         }
+
+        @Override
+        public String getTargetStationName() {
+            return "TestStation";
+        }
     }
 }
 

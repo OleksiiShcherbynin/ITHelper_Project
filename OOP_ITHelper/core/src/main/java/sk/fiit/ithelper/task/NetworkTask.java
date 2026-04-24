@@ -11,4 +11,9 @@ public class NetworkTask extends Task {
     public void process(Player player, float delta) {
         progress += delta;
     }
+
+    @Override
+    public String getTargetStationName() {
+        return "WifiStation";
+    }
 }

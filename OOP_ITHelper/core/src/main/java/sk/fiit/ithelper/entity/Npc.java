@@ -17,8 +17,10 @@ public class Npc extends Character {
     private static final int WALK_START_COLUMN = 1;
     private static final int SHEET_ROWS = 4;
     private static final int SHEET_COLUMNS = 13;
+    private static final float SLIDE_SPEED = 80f;
 
     private NpcState state;
+    private NpcSkin skin;
     private InteractiveObject targetStation;
     private Task assignedTask;
     private final Rectangle bounds;
@@ -32,10 +34,19 @@ public class Npc extends Character {
     private float animationTime;
     private Player.Facing facing = Player.Facing.FRONT;
     private boolean moving;
-    private float waitTimeout = 2.5f;
+    private float waitTimeout = 60f;
+
+    private float queueTargetX = Float.NaN;
+    private float queueTargetY = Float.NaN;
+    private float departTimer;
 
     public Npc(float x, float y, String name) {
+        this(x, y, name, NpcSkin.STUDENT);
+    }
+
+    public Npc(float x, float y, String name, NpcSkin skin) {
         super(x, y, 150f, name);
+        this.skin = (skin != null) ? skin : NpcSkin.STUDENT;
         this.state = NpcState.SPAWNED;
         this.bounds = new Rectangle(x - HITBOX_WIDTH / 2f, y, HITBOX_WIDTH, HITBOX_HEIGHT);
         this.currentWaypointIndex = 0;
@@ -81,12 +92,23 @@ public class Npc extends Character {
         this.moving = true;
     }
 
+    public void beginDepartingHappy() {
+        this.state = NpcState.DEPARTING_HAPPY;
+        this.departTimer = 0f;
+        this.moving = false;
+    }
+
     public void markTaskDelivered() {
         this.taskDelivered = true;
     }
 
     public boolean isTaskDelivered() {
         return taskDelivered;
+    }
+
+    public void setQueueTarget(float targetX, float targetY) {
+        this.queueTargetX = targetX;
+        this.queueTargetY = targetY;
     }
 
     @Override
@@ -101,14 +123,43 @@ public class Npc extends Character {
             case MOVING_TO_STATION:
                 moving = moveAlongPath(pathToStation, delta);
                 if (!moving) {
-                    state = NpcState.AT_STATION;
+                    state = NpcState.WAITING_IN_QUEUE;
                     waitTimer = 0f;
+                }
+                break;
+
+            case WAITING_IN_QUEUE:
+                moving = false;
+                if (!Float.isNaN(queueTargetX)) {
+                    float dx = queueTargetX - x;
+                    float dy = queueTargetY - y;
+                    float dist = (float) Math.sqrt(dx * dx + dy * dy);
+                    if (dist > 2f) {
+                        float step = SLIDE_SPEED * delta;
+                        if (step >= dist) {
+                            x = queueTargetX;
+                            y = queueTargetY;
+                        } else {
+                            x += (dx / dist) * step;
+                            y += (dy / dist) * step;
+                        }
+                        moving = true;
+                        updateFacing(dx, dy);
+                    }
                 }
                 break;
 
             case AT_STATION:
                 waitTimer += delta;
                 if (waitTimer > waitTimeout) {
+                    beginLeaving();
+                }
+                break;
+
+            case DEPARTING_HAPPY:
+                moving = false;
+                departTimer += delta;
+                if (departTimer >= 1.0f) {
                     beginLeaving();
                 }
                 break;
@@ -197,7 +248,6 @@ public class Npc extends Character {
 
     @Override
     public void render(SpriteBatch batch) {
-        // пока оставляем без спрайта: NPC будут видны после подключения их текстуры
     }
 
     public NpcState getState() { return state; }
@@ -209,4 +259,5 @@ public class Npc extends Character {
     public Player.Facing getFacing() { return facing; }
     public boolean isMoving() { return moving; }
     public float getAnimationTime() { return animationTime; }
+    public NpcSkin getSkin() { return skin; }
 }

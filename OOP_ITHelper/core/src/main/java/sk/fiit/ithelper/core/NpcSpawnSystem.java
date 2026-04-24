@@ -1,187 +1,193 @@
 package sk.fiit.ithelper.core;
 
 import sk.fiit.ithelper.entity.Npc;
+import sk.fiit.ithelper.entity.NpcSkin;
 import sk.fiit.ithelper.entity.NpcState;
-import sk.fiit.ithelper.entity.RoomObject;
-import sk.fiit.ithelper.station.InteractiveObject;
 import sk.fiit.ithelper.task.Task;
 import sk.fiit.ithelper.task.TaskManager;
-import sk.fiit.ithelper.exceptions.TaskAssignmentException;
-import sk.fiit.ithelper.strategy.FirstAvailableStationStrategy;
-import sk.fiit.ithelper.strategy.NpcTargetSelectionStrategy;
 import sk.fiit.ithelper.utils.Logger;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Random;
 
 public class NpcSpawnSystem {
 
-    private static final float DEFAULT_SPAWN_INTERVAL = 8f;
-    private static final int DEFAULT_MAX_ACTIVE_NPCS = 3;
-    private static final float DEFAULT_WAIT_TIMEOUT = 2.5f;
-    private static final float DEFAULT_NPC_SPEED = 130f;
+    private static final int QUEUE_SIZE = 3;
+    private static final float NPC_SPEED = 130f;
+    private static final float SPAWN_DELAY = 2.0f;
 
-    private final List<Npc> activeNpcs = new ArrayList<>();
-    private final List<float[]> spawnPoints = new ArrayList<>();
-    private final float[] exitPoint;
+    public static final float Y_OFFSET = 70f;
 
-    private final float spawnInterval;
-    private final int maxActiveNpcs;
-    private final float waitTimeout;
-    private final float npcSpeed;
+    public static final float[][] NPC_WAYPOINTS = {
+        { 800f, 180f + Y_OFFSET },
+        { 800f, 110f + Y_OFFSET },
+        { 840, 120 + Y_OFFSET },
+        { 940f, 150f + Y_OFFSET },
+        { 980f, 160f + Y_OFFSET },
+        { 1040f, 160f + Y_OFFSET },
+        { 1120f, 160f + Y_OFFSET }
+    };
 
+    private static final float[] PATH_TO_EXIT = {
+        700f, 130f + Y_OFFSET,
+        400f, 200f + Y_OFFSET,
+        40f, 300f + Y_OFFSET
+    };
+
+    private final List<Npc> queueNpcs = new ArrayList<>();
+    private final List<Npc> leavingNpcs = new ArrayList<>();
+    private final TaskManager taskManager;
+    private final Random rng = new Random();
+
+    private int npcCounter;
     private float spawnTimer;
-    private int nextSpawnPointIndex;
-    private NpcTargetSelectionStrategy targetStrategy;
 
-    public NpcSpawnSystem() {
-        this(DEFAULT_SPAWN_INTERVAL, DEFAULT_MAX_ACTIVE_NPCS, DEFAULT_WAIT_TIMEOUT, DEFAULT_NPC_SPEED);
+    public NpcSpawnSystem(TaskManager taskManager) {
+        this.taskManager = taskManager;
+        this.npcCounter = 0;
+        this.spawnTimer = SPAWN_DELAY;
     }
 
-    public NpcSpawnSystem(float spawnInterval, int maxActiveNpcs, float waitTimeout, float npcSpeed) {
-        this.spawnInterval = (spawnInterval > 0f) ? spawnInterval : DEFAULT_SPAWN_INTERVAL;
-        this.maxActiveNpcs = Math.max(1, maxActiveNpcs);
-        this.waitTimeout = (waitTimeout > 0f) ? waitTimeout : DEFAULT_WAIT_TIMEOUT;
-        this.npcSpeed = (npcSpeed > 0f) ? npcSpeed : DEFAULT_NPC_SPEED;
-        this.exitPoint = new float[] { 1640f, 40f };
-        spawnPoints.add(new float[] { 40f, 420f });
-        spawnPoints.add(new float[] { 40f, 120f });
-        spawnPoints.add(new float[] { 120f, 470f });
-        this.targetStrategy = new FirstAvailableStationStrategy();
+    public void fillInitialQueue() {
     }
 
-    public void setTargetSelectionStrategy(NpcTargetSelectionStrategy strategy) {
-        if (strategy != null) {
-            this.targetStrategy = strategy;
-        }
-    }
-
-    public void update(float delta, List<RoomObject> objects, TaskManager taskManager) {
-        if (delta <= 0f || taskManager == null) {
-            return;
+    public void update(float delta) {
+        if (queueNpcs.size() < QUEUE_SIZE) {
+            spawnTimer += delta;
+            if (spawnTimer >= SPAWN_DELAY) {
+                spawnNpcToSlot(queueNpcs.size());
+                spawnTimer = 0f;
+            }
         }
 
-        spawnTimer += delta;
-        updateActiveNpcs(delta);
-
-        if (spawnTimer >= spawnInterval) {
-            spawnTimer = 0f;
-            trySpawnNpc(objects, taskManager);
-        }
-    }
-
-    private void updateActiveNpcs(float delta) {
-        Iterator<Npc> iterator = activeNpcs.iterator();
-        while (iterator.hasNext()) {
-            Npc npc = iterator.next();
-            NpcState prevState = npc.getState();
+        for (Npc npc : queueNpcs) {
             npc.update(delta);
+        }
 
-            if (prevState == NpcState.AT_STATION && npc.getState() == NpcState.LEAVING && !npc.isTaskDelivered()) {
-                Logger.error("NpcSpawnSystem", "NPC leaving without task delivery", new TaskAssignmentException("Timeout or unavailable station for NPC " + npc.getName()));
-            }
-
+        Iterator<Npc> it = leavingNpcs.iterator();
+        while (it.hasNext()) {
+            Npc npc = it.next();
+            npc.update(delta);
             if (npc.isDone()) {
-                iterator.remove();
-                continue;
-            }
-
-            if (npc.getState() == NpcState.AT_STATION) {
-                handleNpcAtStation(npc);
+                it.remove();
             }
         }
     }
 
-    private void handleNpcAtStation(Npc npc) {
-        InteractiveObject station = npc.getTargetStation();
-        if (station == null) {
-            return;
+    public Task acceptTaskFromFrontNpc() {
+        if (queueNpcs.isEmpty()) {
+            return null;
         }
 
-        if (!station.hasTask() && npc.getAssignedTask() != null && !npc.isTaskDelivered()) {
-            try {
-                assignTaskToStation(npc, station);
-            } catch (TaskAssignmentException e) {
-                Logger.error("NpcSpawnSystem", "Failed to assign task", e);
-                npc.beginLeaving();
-            }
-            return;
+        Npc front = queueNpcs.get(0);
+        if (front.getState() != NpcState.WAITING_IN_QUEUE) {
+            return null;
         }
 
-        // station busy - NPC waits a bit in Npc.update() and then leaves on its own
-    }
-
-    private void assignTaskToStation(Npc npc, InteractiveObject station) {
-        if (station.hasTask()) {
-            throw new TaskAssignmentException("Station " + station.getName() + " already has a task");
-        }
-        if (npc.getAssignedTask() == null) {
-            throw new TaskAssignmentException("NPC " + npc.getName() + " has no assigned task");
-        }
-        station.assignTask(npc.getAssignedTask());
-        npc.markTaskDelivered();
-        npc.clearAssignedTask();
-        npc.beginLeaving();
-        Logger.info("NpcSpawnSystem", "Task assigned to " + station.getName() + " by " + npc.getName());
-    }
-
-    public boolean trySpawnNpc(List<RoomObject> objects, TaskManager taskManager) {
-        if (activeNpcs.size() >= maxActiveNpcs || taskManager == null) {
-            return false;
-        }
-
-        float[] spawnPoint = spawnPoints.get(nextSpawnPointIndex);
-
-        InteractiveObject station = targetStrategy.selectStation(objects, spawnPoint);
-        if (station == null) {
-            return false;
-        }
-
-        Task task = taskManager.takeNextTask();
+        Task task = front.getAssignedTask();
         if (task == null) {
-            return false;
+            return null;
         }
 
-        nextSpawnPointIndex = (nextSpawnPointIndex + 1) % spawnPoints.size();
-        Logger.debug("NpcSpawnSystem", "Attempting to spawn NPC at " + spawnPoint[0] + ", " + spawnPoint[1]);
+        front.clearAssignedTask();
 
-        Npc npc = new Npc(spawnPoint[0], spawnPoint[1], "NPC-" + (activeNpcs.size() + 1));
-        npc.setSpeed(npcSpeed);
-        npc.setWaitTimeout(waitTimeout);
-        npc.setTargetStation(station);
-        npc.setAssignedTask(task);
-        npc.setPaths(createCurvedPath(spawnPoint, station.getX(), station.getY()), createCurvedPath(new float[] { station.getX(), station.getY() }, exitPoint[0], exitPoint[1]));
-        activeNpcs.add(npc);
-        Logger.info("NpcSpawnSystem", "Spawned " + npc.getName() + " assigned to " + station.getName());
-        return true;
+        Logger.info("NpcSpawnSystem", front.getName() + " gave task: " + task.getName());
+        return task;
     }
 
+    public void completeFrontNpcDeparture() {
+        if (queueNpcs.isEmpty()) {
+            return;
+        }
 
-    private float[] createCurvedPath(float[] start, float targetX, float targetY) {
-        float midX = (start[0] + targetX) / 2f;
-        float midY = (start[1] + targetY) / 2f;
-        float curveOffset = 80f;
+        Npc front = queueNpcs.get(0);
+        if (front.getState() != NpcState.WAITING_IN_QUEUE) {
+            return;
+        }
 
+        queueNpcs.remove(0);
+
+        front.markTaskDelivered();
+        float[] exitPath = buildExitPath(front.getX(), front.getY());
+        front.setPaths(null, exitPath);
+        front.beginDepartingHappy();
+        leavingNpcs.add(front);
+
+        shiftQueueForward();
+    }
+
+    private void shiftQueueForward() {
+        for (int i = 0; i < queueNpcs.size(); i++) {
+            Npc npc = queueNpcs.get(i);
+            int waypointIndex = NPC_WAYPOINTS.length - 1 - i;
+            npc.setQueueTarget(NPC_WAYPOINTS[waypointIndex][0], NPC_WAYPOINTS[waypointIndex][1]);
+        }
+    }
+
+    private void spawnNpcToSlot(int slotIndex) {
+        if (slotIndex >= QUEUE_SIZE) {
+            return;
+        }
+
+        npcCounter++;
+        NpcSkin skin = randomSkin();
+        Task task = taskManager.takeNextTask();
+
+        float startX = NPC_WAYPOINTS[0][0];
+        float startY = NPC_WAYPOINTS[0][1];
+        Npc npc = new Npc(startX, startY, "NPC-" + npcCounter, skin);
+        npc.setSpeed(NPC_SPEED);
+        npc.setAssignedTask(task);
+
+        float[] pathToSlot = buildPathToSlot(slotIndex);
+        npc.setPaths(pathToSlot, PATH_TO_EXIT);
+
+        int waypointIndex = NPC_WAYPOINTS.length - 1 - slotIndex;
+        npc.setQueueTarget(NPC_WAYPOINTS[waypointIndex][0], NPC_WAYPOINTS[waypointIndex][1]);
+
+        queueNpcs.add(npc);
+        Logger.info("NpcSpawnSystem", "Spawned " + npc.getName() + " (" + skin + ") to slot " + slotIndex);
+    }
+
+    private float[] buildPathToSlot(int slotIndex) {
+
+        int targetIndex = NPC_WAYPOINTS.length - 1 - slotIndex;
+        float[] path = new float[(targetIndex + 1) * 2];
+        for (int i = 0; i <= targetIndex; i++) {
+            path[i * 2] = NPC_WAYPOINTS[i][0];
+            path[i * 2 + 1] = NPC_WAYPOINTS[i][1];
+        }
+        return path;
+    }
+
+    private float[] buildExitPath(float currentX, float currentY) {
         return new float[] {
-            start[0], start[1],
-            midX, midY + curveOffset,
-            targetX, targetY
+            currentX, currentY,
+            PATH_TO_EXIT[0], PATH_TO_EXIT[1],
+            PATH_TO_EXIT[2], PATH_TO_EXIT[3],
+            PATH_TO_EXIT[4], PATH_TO_EXIT[5]
         };
     }
 
+    private NpcSkin randomSkin() {
+        NpcSkin[] skins = NpcSkin.values();
+        return skins[rng.nextInt(skins.length)];
+    }
+
     public List<Npc> getActiveNpcs() {
-        return Collections.unmodifiableList(activeNpcs);
+        List<Npc> all = new ArrayList<>(queueNpcs);
+        all.addAll(leavingNpcs);
+        return Collections.unmodifiableList(all);
     }
 
-    public float getSpawnInterval() {
-        return spawnInterval;
+    public List<Npc> getQueueNpcs() {
+        return Collections.unmodifiableList(queueNpcs);
     }
 
-    public int getMaxActiveNpcs() {
-        return maxActiveNpcs;
+    public Npc getFrontNpc() {
+        return queueNpcs.isEmpty() ? null : queueNpcs.get(0);
     }
 }
-
-

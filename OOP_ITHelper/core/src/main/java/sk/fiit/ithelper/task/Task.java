@@ -20,6 +20,8 @@ public abstract class Task {
     // каждому свой будет
     public abstract void process(Player player, float delta);
 
+    public abstract String getTargetStationName();
+
     public boolean isCompleted() {
         return progress >= timeRequired;
     }

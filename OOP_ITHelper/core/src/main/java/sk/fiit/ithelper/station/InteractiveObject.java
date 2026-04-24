@@ -30,6 +30,9 @@ public abstract class InteractiveObject extends RoomObject implements Interactab
     }
 
     protected void loadTexture(String path) {
+        if (Gdx.files == null) {
+            return;
+        }
         if (Gdx.files.internal(path).exists()) {
             texture = new Texture(Gdx.files.internal(path));
         }
@@ -46,6 +49,15 @@ public abstract class InteractiveObject extends RoomObject implements Interactab
 
     @Override
     public String getName() { return name; }
+
+    public String getStationId() {
+        if ("Printer".equals(name)) return "printer";
+        if ("ServerRack".equals(name)) return "server";
+        if ("WifiStation".equals(name)) return "wifi";
+        if ("SparePartsRack".equals(name)) return "spareparts";
+        if ("ReceptionDesk".equals(name)) return "reception";
+        return name.toLowerCase();
+    }
 
     @Override
     public boolean isAvailable() { return available; }

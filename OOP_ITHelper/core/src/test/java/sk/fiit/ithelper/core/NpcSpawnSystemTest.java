@@ -1,78 +1,57 @@
 package sk.fiit.ithelper.core;
 
-import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import org.junit.jupiter.api.Test;
-import sk.fiit.ithelper.entity.Player;
-import sk.fiit.ithelper.entity.RoomObject;
-import sk.fiit.ithelper.station.InteractiveObject;
+import sk.fiit.ithelper.entity.Npc;
+import sk.fiit.ithelper.entity.NpcState;
+import sk.fiit.ithelper.task.Task;
 import sk.fiit.ithelper.task.TaskManager;
 
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class NpcSpawnSystemTest {
 
     @Test
-    void spawnsNpcAndDeliversTaskToFirstFreeStation() {
-        NpcSpawnSystem system = new NpcSpawnSystem(999f, 1, 2.5f, 500f);
+    void fillInitialQueueCreatesThreeNpcs() {
         TaskManager manager = new TaskManager();
-        TestStation busy = new TestStation(300f, 420f, true);
-        TestStation free = new TestStation(100f, 420f, false);
+        NpcSpawnSystem system = new NpcSpawnSystem(manager);
 
-        assertTrue(system.trySpawnNpc(List.of(busy, free), manager));
-
-        for (int i = 0; i < 20; i++) {
-            system.update(0.1f, List.of(busy, free), manager);
+        for (int i = 0; i < 500; i++) {
+            system.update(0.016f);
         }
 
-        assertEquals(1, system.getActiveNpcs().size());
-        assertTrue(busy.hasTask());
-        assertTrue(system.getActiveNpcs().get(0).getTargetStation() == free);
+        assertEquals(3, system.getQueueNpcs().size());
     }
 
     @Test
-    void respectsMaxActiveNpcsLimit() {
-        NpcSpawnSystem system = new NpcSpawnSystem(0.1f, 1, 2.5f, 50f);
+    void acceptTaskFromFrontNpcReturnsTask() {
         TaskManager manager = new TaskManager();
-        TestStation station = new TestStation(100f, 420f, false);
-        List<RoomObject> objects = List.of(station);
+        NpcSpawnSystem system = new NpcSpawnSystem(manager);
 
-        for (int i = 0; i < 10; i++) {
-            system.update(0.1f, objects, manager);
-            assertTrue(system.getActiveNpcs().size() <= 1);
+        for (int i = 0; i < 1500; i++) {
+            system.update(0.016f);
         }
+
+        Npc front = system.getFrontNpc();
+        assertNotNull(front);
+        assertEquals(NpcState.WAITING_IN_QUEUE, front.getState());
+
+        Task task = system.acceptTaskFromFrontNpc();
+        assertNotNull(task);
+        assertEquals(NpcState.WAITING_IN_QUEUE, front.getState());
     }
 
-    private static final class TestStation extends InteractiveObject {
-        private TestStation(float x, float y, boolean occupied) {
-            super(x, y, "TestStation");
-            setSize(40f, 40f);
-            if (occupied) {
-                assignTask(new DummyTask());
-            }
+    @Test
+    void completeDepartureShiftsQueueAndSpawnsNew() {
+        TaskManager manager = new TaskManager();
+        NpcSpawnSystem system = new NpcSpawnSystem(manager);
+
+        for (int i = 0; i < 1500; i++) {
+            system.update(0.016f);
         }
 
-        @Override
-        public void update(float delta) {
-        }
+        system.acceptTaskFromFrontNpc();
+        system.completeFrontNpcDeparture();
 
-        @Override
-        public void render(SpriteBatch batch) {
-        }
-    }
-
-    private static final class DummyTask extends sk.fiit.ithelper.task.Task {
-        private DummyTask() {
-            super("Dummy", 1, 999f);
-        }
-
-        @Override
-        public void process(Player player, float delta) {
-            progress += delta;
-        }
+        assertEquals(2, system.getQueueNpcs().size());
     }
 }
-
-

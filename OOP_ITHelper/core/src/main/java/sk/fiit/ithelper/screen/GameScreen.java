@@ -25,6 +25,7 @@ import sk.fiit.ithelper.station.InteractiveObject;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 public class GameScreen implements Screen {
 
@@ -54,9 +55,9 @@ public class GameScreen implements Screen {
     @Override
     public void show() {
         batch = game.getBatch();
-        worldRenderer = new GameWorldRenderer(batch);
-        inputProvider = new GdxWorldInputProvider();
         font = new BitmapFont();
+        worldRenderer = new GameWorldRenderer(batch, font);
+        inputProvider = new GdxWorldInputProvider();
         playerTexture = new Texture(Gdx.files.internal("characters/main_char/walk.png"));
         tiledMap = new TmxMapLoader().load("maps/office_level.tmx");
         mapRenderer = new OrthogonalTiledMapRenderer(tiledMap);
@@ -70,8 +71,9 @@ public class GameScreen implements Screen {
         worldHeight = mapTilesHigh * tileHeight;
 
         List<Rectangle> collisions = loadCollisionBlocks(tiledMap);
+        Map<String, Rectangle> interactionZones = loadInteractionZones(tiledMap);
         float[] movementBoundaryPoints = createMovementBoundaryPoints();
-        gameWorld = new GameWorld(worldWidth, worldHeight, collisions, movementBoundaryPoints);
+        gameWorld = new GameWorld(worldWidth, worldHeight, collisions, movementBoundaryPoints, interactionZones);
         gameWorld.getPlayer().setTexture(playerTexture);
 
         game.setViewport(BASE_VIEWPORT_WIDTH, BASE_VIEWPORT_HEIGHT);
@@ -94,6 +96,25 @@ public class GameScreen implements Screen {
         }
 
         return blocks;
+    }
+
+    private Map<String, Rectangle> loadInteractionZones(TiledMap map) {
+        Map<String, Rectangle> zones = new java.util.HashMap<>();
+        if (map.getLayers().get("interactions") == null) {
+            return zones;
+        }
+
+        MapObjects objects = map.getLayers().get("interactions").getObjects();
+        for (MapObject object : objects) {
+            if (object instanceof RectangleMapObject rectObject) {
+                String stationId = rectObject.getProperties().get("stationId", String.class);
+                if (stationId != null) {
+                    Rectangle rect = rectObject.getRectangle();
+                    zones.put(stationId, new Rectangle(rect.x, rect.y, rect.width, rect.height));
+                }
+            }
+        }
+        return zones;
     }
 
     private float[] createMovementBoundaryPoints() {
@@ -140,6 +161,7 @@ public class GameScreen implements Screen {
 
         batch.begin();
         float hudX = camera.position.x - camera.viewportWidth / 2f;
+        float hudRight = camera.position.x + camera.viewportWidth / 2f;
         float hudTop = camera.position.y + camera.viewportHeight / 2f;
 
         String timeStr = "Time: " + gameWorld.getGameTimer().toString();
@@ -148,6 +170,23 @@ public class GameScreen implements Screen {
 
         if (gameState == GameState.PAUSED) {
             font.draw(batch, "PAUSED (P)", camera.position.x - 60, hudTop - 20);
+        }
+
+        sk.fiit.ithelper.task.Task playerTask = gameWorld.getActivePlayerTask();
+        if (playerTask != null) {
+            String taskText = "Task: " + playerTask.getName();
+            String stationText = "Go to: " + playerTask.getTargetStationName();
+            font.draw(batch, taskText, hudRight - 200, hudTop - 20);
+            font.draw(batch, stationText, hudRight - 200, hudTop - 45);
+
+            if (playerTask.isCompleted()) {
+                font.draw(batch, "DONE! Return to ReceptionDesk", hudRight - 250, hudTop - 70);
+            } else {
+                float prog = playerTask.getProgress();
+                float req = playerTask.getTimeRequired();
+                int percent = (int) Math.min(100, (prog / req) * 100);
+                font.draw(batch, "Progress: " + percent + "%", hudRight - 200, hudTop - 70);
+            }
         }
 
         Interactable nearest = gameWorld.getCurrentInteractable();
@@ -201,7 +240,6 @@ public class GameScreen implements Screen {
             targetY = Math.max(halfH, Math.min(py, worldHeight - halfH));
         }
 
-        // Smooth interpolation — avoids the rigid, jerky snap-to-player feel.
         float lerp = Math.min(1f, CAMERA_LERP_SPEED * delta);
         float newX = camera.position.x + (targetX - camera.position.x) * lerp;
         float newY = camera.position.y + (targetY - camera.position.y) * lerp;
@@ -236,7 +274,7 @@ public class GameScreen implements Screen {
         if (viewportHeight > worldHeight) viewportHeight = worldHeight;
 
         camera.setToOrtho(false, viewportWidth, viewportHeight);
-        updateCameraToPlayer(1f); // snap immediately on resize
+        updateCameraToPlayer(1f);
     }
 
     @Override
@@ -255,6 +293,9 @@ public class GameScreen implements Screen {
     public void dispose() {
         if (gameWorld != null) {
             gameWorld.dispose();
+        }
+        if (worldRenderer != null) {
+            worldRenderer.dispose();
         }
         font.dispose();
         if (playerTexture != null) {
