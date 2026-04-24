@@ -9,6 +9,7 @@ import sk.fiit.ithelper.entity.Player;
 import sk.fiit.ithelper.entity.RoomObject;
 import sk.fiit.ithelper.interfaces.Interactable;
 import sk.fiit.ithelper.task.Task;
+import sk.fiit.ithelper.utils.Logger;
 
 public abstract class InteractiveObject extends RoomObject implements Interactable {
 
@@ -107,6 +108,9 @@ public abstract class InteractiveObject extends RoomObject implements Interactab
     }
 
     protected void finishTask() {
+        if (curTask != null) {
+            Logger.info("InteractiveObject", "Task completed at " + name);
+        }
         curTask = null;
         available = true;
         inProgress = false;

@@ -6,6 +6,10 @@ import sk.fiit.ithelper.entity.RoomObject;
 import sk.fiit.ithelper.station.InteractiveObject;
 import sk.fiit.ithelper.task.Task;
 import sk.fiit.ithelper.task.TaskManager;
+import sk.fiit.ithelper.exceptions.TaskAssignmentException;
+import sk.fiit.ithelper.strategy.FirstAvailableStationStrategy;
+import sk.fiit.ithelper.strategy.NpcTargetSelectionStrategy;
+import sk.fiit.ithelper.utils.Logger;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -30,6 +34,7 @@ public class NpcSpawnSystem {
 
     private float spawnTimer;
     private int nextSpawnPointIndex;
+    private NpcTargetSelectionStrategy targetStrategy;
 
     public NpcSpawnSystem() {
         this(DEFAULT_SPAWN_INTERVAL, DEFAULT_MAX_ACTIVE_NPCS, DEFAULT_WAIT_TIMEOUT, DEFAULT_NPC_SPEED);
@@ -44,6 +49,13 @@ public class NpcSpawnSystem {
         spawnPoints.add(new float[] { 40f, 420f });
         spawnPoints.add(new float[] { 40f, 120f });
         spawnPoints.add(new float[] { 120f, 470f });
+        this.targetStrategy = new FirstAvailableStationStrategy();
+    }
+
+    public void setTargetSelectionStrategy(NpcTargetSelectionStrategy strategy) {
+        if (strategy != null) {
+            this.targetStrategy = strategy;
+        }
     }
 
     public void update(float delta, List<RoomObject> objects, TaskManager taskManager) {
@@ -64,7 +76,12 @@ public class NpcSpawnSystem {
         Iterator<Npc> iterator = activeNpcs.iterator();
         while (iterator.hasNext()) {
             Npc npc = iterator.next();
+            NpcState prevState = npc.getState();
             npc.update(delta);
+
+            if (prevState == NpcState.AT_STATION && npc.getState() == NpcState.LEAVING && !npc.isTaskDelivered()) {
+                Logger.error("NpcSpawnSystem", "NPC leaving without task delivery", new TaskAssignmentException("Timeout or unavailable station for NPC " + npc.getName()));
+            }
 
             if (npc.isDone()) {
                 iterator.remove();
@@ -84,14 +101,30 @@ public class NpcSpawnSystem {
         }
 
         if (!station.hasTask() && npc.getAssignedTask() != null && !npc.isTaskDelivered()) {
-            station.assignTask(npc.getAssignedTask());
-            npc.markTaskDelivered();
-            npc.clearAssignedTask();
-            npc.beginLeaving();
+            try {
+                assignTaskToStation(npc, station);
+            } catch (TaskAssignmentException e) {
+                Logger.error("NpcSpawnSystem", "Failed to assign task", e);
+                npc.beginLeaving();
+            }
             return;
         }
 
         // station busy - NPC waits a bit in Npc.update() and then leaves on its own
+    }
+
+    private void assignTaskToStation(Npc npc, InteractiveObject station) {
+        if (station.hasTask()) {
+            throw new TaskAssignmentException("Station " + station.getName() + " already has a task");
+        }
+        if (npc.getAssignedTask() == null) {
+            throw new TaskAssignmentException("NPC " + npc.getName() + " has no assigned task");
+        }
+        station.assignTask(npc.getAssignedTask());
+        npc.markTaskDelivered();
+        npc.clearAssignedTask();
+        npc.beginLeaving();
+        Logger.info("NpcSpawnSystem", "Task assigned to " + station.getName() + " by " + npc.getName());
     }
 
     public boolean trySpawnNpc(List<RoomObject> objects, TaskManager taskManager) {
@@ -99,7 +132,9 @@ public class NpcSpawnSystem {
             return false;
         }
 
-        InteractiveObject station = findFirstFreeStation(objects);
+        float[] spawnPoint = spawnPoints.get(nextSpawnPointIndex);
+
+        InteractiveObject station = targetStrategy.selectStation(objects, spawnPoint);
         if (station == null) {
             return false;
         }
@@ -109,8 +144,8 @@ public class NpcSpawnSystem {
             return false;
         }
 
-        float[] spawnPoint = spawnPoints.get(nextSpawnPointIndex);
         nextSpawnPointIndex = (nextSpawnPointIndex + 1) % spawnPoints.size();
+        Logger.debug("NpcSpawnSystem", "Attempting to spawn NPC at " + spawnPoint[0] + ", " + spawnPoint[1]);
 
         Npc npc = new Npc(spawnPoint[0], spawnPoint[1], "NPC-" + (activeNpcs.size() + 1));
         npc.setSpeed(npcSpeed);
@@ -119,21 +154,10 @@ public class NpcSpawnSystem {
         npc.setAssignedTask(task);
         npc.setPaths(createCurvedPath(spawnPoint, station.getX(), station.getY()), createCurvedPath(new float[] { station.getX(), station.getY() }, exitPoint[0], exitPoint[1]));
         activeNpcs.add(npc);
+        Logger.info("NpcSpawnSystem", "Spawned " + npc.getName() + " assigned to " + station.getName());
         return true;
     }
 
-    private InteractiveObject findFirstFreeStation(List<RoomObject> objects) {
-        if (objects == null || objects.isEmpty()) {
-            return null;
-        }
-
-        for (RoomObject object : objects) {
-            if (object instanceof InteractiveObject station && station.isAvailable() && !station.hasTask()) {
-                return station;
-            }
-        }
-        return null;
-    }
 
     private float[] createCurvedPath(float[] start, float targetX, float targetY) {
         float midX = (start[0] + targetX) / 2f;
