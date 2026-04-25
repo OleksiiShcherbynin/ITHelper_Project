@@ -5,6 +5,9 @@ import com.badlogic.gdx.math.Rectangle;
 import sk.fiit.ithelper.station.InteractiveObject;
 import sk.fiit.ithelper.task.Task;
 
+/**
+ * The type Npc.
+ */
 public class Npc extends Character {
 
     private static final float HITBOX_WIDTH = 28f;
@@ -40,10 +43,25 @@ public class Npc extends Character {
     private float queueTargetY = Float.NaN;
     private float departTimer;
 
+    /**
+     * Instantiates a new Npc.
+     *
+     * @param x    the x
+     * @param y    the y
+     * @param name the name
+     */
     public Npc(float x, float y, String name) {
         this(x, y, name, NpcSkin.STUDENT);
     }
 
+    /**
+     * Instantiates a new Npc.
+     *
+     * @param x    the x
+     * @param y    the y
+     * @param name the name
+     * @param skin the skin
+     */
     public Npc(float x, float y, String name, NpcSkin skin) {
         super(x, y, 150f, name);
         this.skin = (skin != null) ? skin : NpcSkin.STUDENT;
@@ -55,36 +73,68 @@ public class Npc extends Character {
         this.animationTime = 0f;
     }
 
+    /**
+     * Sets paths.
+     *
+     * @param toStation the to station
+     * @param toExit    the to exit
+     */
     public void setPaths(float[] toStation, float[] toExit) {
         this.pathToStation = toStation;
         this.pathToExit = toExit;
         this.currentWaypointIndex = 0;
     }
 
+    /**
+     * Sets target station.
+     *
+     * @param station the station
+     */
     public void setTargetStation(InteractiveObject station) {
         this.targetStation = station;
     }
 
+    /**
+     * Sets assigned task.
+     *
+     * @param task the task
+     */
     public void setAssignedTask(Task task) {
         this.assignedTask = task;
     }
 
+    /**
+     * Sets speed.
+     *
+     * @param speed the speed
+     */
     public void setSpeed(float speed) {
         if (speed > 0f) {
             this.speed = speed;
         }
     }
 
+    /**
+     * Sets wait timeout.
+     *
+     * @param waitTimeout the wait timeout
+     */
     public void setWaitTimeout(float waitTimeout) {
         if (waitTimeout > 0f) {
             this.waitTimeout = waitTimeout;
         }
     }
 
+    /**
+     * Clear assigned task.
+     */
     public void clearAssignedTask() {
         this.assignedTask = null;
     }
 
+    /**
+     * Begin leaving.
+     */
     public void beginLeaving() {
         this.state = NpcState.LEAVING;
         this.currentWaypointIndex = 0;
@@ -92,20 +142,37 @@ public class Npc extends Character {
         this.moving = true;
     }
 
+    /**
+     * Begin departing happy.
+     */
     public void beginDepartingHappy() {
         this.state = NpcState.DEPARTING_HAPPY;
         this.departTimer = 0f;
         this.moving = false;
     }
 
+    /**
+     * Mark task delivered.
+     */
     public void markTaskDelivered() {
         this.taskDelivered = true;
     }
 
+    /**
+     * Is task delivered boolean.
+     *
+     * @return the boolean
+     */
     public boolean isTaskDelivered() {
         return taskDelivered;
     }
 
+    /**
+     * Sets queue target.
+     *
+     * @param targetX the target x
+     * @param targetY the target y
+     */
     public void setQueueTarget(float targetX, float targetY) {
         this.queueTargetX = targetX;
         this.queueTargetY = targetY;
@@ -250,14 +317,73 @@ public class Npc extends Character {
     public void render(SpriteBatch batch) {
     }
 
+    /**
+     * Gets state.
+     *
+     * @return the state
+     */
     public NpcState getState() { return state; }
+
+    /**
+     * Sets state.
+     *
+     * @param newState the new state
+     */
     public void setState(NpcState newState) { this.state = newState; }
+
+    /**
+     * Gets target station.
+     *
+     * @return the target station
+     */
     public InteractiveObject getTargetStation() { return targetStation; }
+
+    /**
+     * Gets assigned task.
+     *
+     * @return the assigned task
+     */
     public Task getAssignedTask() { return assignedTask; }
+
+    /**
+     * Gets bounds.
+     *
+     * @return the bounds
+     */
     public Rectangle getBounds() { return bounds; }
+
+    /**
+     * Is done boolean.
+     *
+     * @return the boolean
+     */
     public boolean isDone() { return state == NpcState.DONE; }
+
+    /**
+     * Gets facing.
+     *
+     * @return the facing
+     */
     public Player.Facing getFacing() { return facing; }
+
+    /**
+     * Is moving boolean.
+     *
+     * @return the boolean
+     */
     public boolean isMoving() { return moving; }
+
+    /**
+     * Gets animation time.
+     *
+     * @return the animation time
+     */
     public float getAnimationTime() { return animationTime; }
+
+    /**
+     * Gets skin.
+     *
+     * @return the skin
+     */
     public NpcSkin getSkin() { return skin; }
 }

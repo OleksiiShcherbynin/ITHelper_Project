@@ -14,8 +14,14 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/**
+ * The type Interaction system test.
+ */
 class InteractionSystemTest {
 
+    /**
+     * Interaction triggers only within radius.
+     */
     @Test
     void interactionTriggersOnlyWithinRadius() {
         InteractionSystem system = new InteractionSystem(80f);
@@ -32,6 +38,9 @@ class InteractionSystemTest {
         assertEquals(0, farStation.getInteractCalls());
     }
 
+    /**
+     * Interaction ignores unavailable station.
+     */
     @Test
     void interactionIgnoresUnavailableStation() {
         InteractionSystem system = new InteractionSystem(80f);
@@ -44,6 +53,9 @@ class InteractionSystemTest {
         assertEquals(0, station.getInteractCalls());
     }
 
+    /**
+     * Interaction not triggered when no interact input.
+     */
     @Test
     void interactionNotTriggeredWhenNoInteractInput() {
         InteractionSystem system = new InteractionSystem(80f);
@@ -56,6 +68,9 @@ class InteractionSystemTest {
         assertEquals(0, station.getInteractCalls());
     }
 
+    /**
+     * Nearest interactable selected.
+     */
     @Test
     void nearestInteractableSelected() {
         InteractionSystem system = new InteractionSystem(80f);
@@ -69,6 +84,30 @@ class InteractionSystemTest {
         assertEquals("Station-120.0", found.getName());
     }
 
+    /**
+     * Interaction zone overlap triggers interaction.
+     */
+    @Test
+    void interactionZoneOverlapTriggersInteraction() {
+        java.util.Map<String, com.badlogic.gdx.math.Rectangle> zones = new java.util.HashMap<>();
+        zones.put("test", new com.badlogic.gdx.math.Rectangle(50, 50, 100, 100));
+        InteractionSystem system = new InteractionSystem(25f, zones);
+
+        Player player = new Player(100, 100); // Bounds at 86, 100, 28, 40
+        // (100 - 14, 100, 28, 40) overlaps with (50, 50, 100, 100)
+
+        sk.fiit.ithelper.station.InteractiveObject station = new sk.fiit.ithelper.station.InteractiveObject(0, 0, "Test") {
+            @Override public void update(float d) {}
+            @Override public void render(SpriteBatch b) {}
+            @Override public String getStationId() { return "test"; }
+        };
+
+        assertTrue(system.isWithinInteractionZone(player, (sk.fiit.ithelper.entity.RoomObject) station));
+    }
+
+    /**
+     * Nearest interactable returns null for empty or null list.
+     */
     @Test
     void nearestInteractableReturnsNullForEmptyOrNullList() {
         InteractionSystem system = new InteractionSystem(80f);
@@ -117,6 +156,11 @@ class InteractionSystemTest {
         public void render(SpriteBatch batch) {
         }
 
+        /**
+         * Gets interact calls.
+         *
+         * @return the interact calls
+         */
         public int getInteractCalls() {
             return interactCalls;
         }

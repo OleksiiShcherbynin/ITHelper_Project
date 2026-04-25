@@ -6,11 +6,23 @@ import sk.fiit.ithelper.entity.Player;
 
 import java.util.List;
 
+/**
+ * The type Player movement system.
+ */
 public class PlayerMovementSystem {
 
     private static final float PLAYER_HITBOX_WIDTH = 28f;
     private static final float PLAYER_HITBOX_HEIGHT = 40f;
 
+    /**
+     * Move.
+     *
+     * @param player          the player
+     * @param delta           the delta
+     * @param inputState      the input state
+     * @param worldBounds     the world bounds
+     * @param collisionBlocks the collision blocks
+     */
     public void move(
         Player player,
         float delta,
@@ -85,10 +97,20 @@ public class PlayerMovementSystem {
         return Intersector.isPointInPolygon(worldBounds, 0, worldBounds.length, x, y);
     }
 
+    /**
+     * Gets player hitbox width.
+     *
+     * @return the player hitbox width
+     */
     public float getPlayerHitboxWidth() {
         return PLAYER_HITBOX_WIDTH;
     }
 
+    /**
+     * Gets player hitbox height.
+     *
+     * @return the player hitbox height
+     */
     public float getPlayerHitboxHeight() {
         return PLAYER_HITBOX_HEIGHT;
     }

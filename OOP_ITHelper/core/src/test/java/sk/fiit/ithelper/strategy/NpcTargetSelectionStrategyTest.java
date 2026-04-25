@@ -1,7 +1,6 @@
 package sk.fiit.ithelper.strategy;
 
 import org.junit.jupiter.api.Test;
-import sk.fiit.ithelper.entity.RoomObject;
 import sk.fiit.ithelper.station.InteractiveObject;
 
 import java.util.List;
@@ -9,8 +8,14 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
+/**
+ * The type Npc target selection strategy test.
+ */
 class NpcTargetSelectionStrategyTest {
 
+    /**
+     * First available returns first free station.
+     */
     @Test
     void firstAvailableReturnsFirstFreeStation() {
         NpcTargetSelectionStrategy strategy = new FirstAvailableStationStrategy();
@@ -23,6 +28,9 @@ class NpcTargetSelectionStrategyTest {
         assertEquals(freeStation, selected);
     }
 
+    /**
+     * Nearest free returns closest station.
+     */
     @Test
     void nearestFreeReturnsClosestStation() {
         NpcTargetSelectionStrategy strategy = new NearestFreeStationStrategy();
@@ -34,6 +42,9 @@ class NpcTargetSelectionStrategyTest {
         assertEquals(nearStation, selected);
     }
 
+    /**
+     * Strategies return null when no stations.
+     */
     @Test
     void strategiesReturnNullWhenNoStations() {
         NpcTargetSelectionStrategy first = new FirstAvailableStationStrategy();
@@ -44,6 +55,13 @@ class NpcTargetSelectionStrategyTest {
     }
 
     private static class DummyStation extends InteractiveObject {
+        /**
+         * Instantiates a new Dummy station.
+         *
+         * @param x    the x
+         * @param y    the y
+         * @param name the name
+         */
         public DummyStation(float x, float y, String name) {
             super(x, y, name);
         }

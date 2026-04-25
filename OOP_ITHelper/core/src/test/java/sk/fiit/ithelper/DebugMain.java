@@ -5,7 +5,15 @@ import sk.fiit.ithelper.entity.Npc;
 import sk.fiit.ithelper.task.TaskManager;
 import sk.fiit.ithelper.task.Task;
 
+/**
+ * The type Debug main.
+ */
 public class DebugMain {
+    /**
+     * The entry point of application.
+     *
+     * @param args the input arguments
+     */
     public static void main(String[] args) {
         System.out.println("Starting debug...");
         TaskManager manager = new TaskManager();

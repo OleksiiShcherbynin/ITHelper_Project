@@ -5,6 +5,9 @@ import sk.fiit.ithelper.station.InteractiveObject;
 
 import java.util.List;
 
+/**
+ * The type First available station strategy.
+ */
 public class FirstAvailableStationStrategy implements NpcTargetSelectionStrategy {
 
     @Override

@@ -5,6 +5,9 @@ import com.badlogic.gdx.Input;
 import sk.fiit.ithelper.core.WorldInputProvider;
 import sk.fiit.ithelper.core.WorldInputState;
 
+/**
+ * The type Gdx world input provider.
+ */
 public class GdxWorldInputProvider implements WorldInputProvider {
 
     @Override

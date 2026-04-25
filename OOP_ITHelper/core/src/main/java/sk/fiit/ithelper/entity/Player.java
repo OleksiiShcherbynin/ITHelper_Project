@@ -6,12 +6,31 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.Rectangle;
 
+/**
+ * Represents the player character in the game.
+ * Holds state such as position, bounds, and score.
+ */
 public class Player extends Character {
 
+    /**
+     * The enum Facing.
+     */
     public enum Facing {
+        /**
+         * Back facing.
+         */
         BACK,
+        /**
+         * Left facing.
+         */
         LEFT,
+        /**
+         * Front facing.
+         */
         FRONT,
+        /**
+         * Right facing.
+         */
         RIGHT
     }
 
@@ -41,6 +60,12 @@ public class Player extends Character {
     private boolean moving;
     private float animationTime;
 
+    /**
+     * Instantiates a new Player.
+     *
+     * @param x the x
+     * @param y the y
+     */
     public Player(float x, float y) {
         super(x, y, 200f, "Player");
         this.score = 0;
@@ -79,24 +104,50 @@ public class Player extends Character {
         batch.draw(frame, drawX, drawY, RENDER_WIDTH, RENDER_HEIGHT);
     }
 
+    /**
+     * Gets speed.
+     *
+     * @return the speed
+     */
     public float getSpeed() { return speed; }
 
+    /**
+     * Gets score.
+     *
+     * @return the score
+     */
     public int getScore() {
         return score;
     }
 
+    /**
+     * Add score.
+     *
+     * @param points the points
+     */
     public void addScore(int points) {
         if (points > 0) {
             score += points;
         }
     }
 
+    /**
+     * Sets position.
+     *
+     * @param x the x
+     * @param y the y
+     */
     public void setPosition(float x, float y) {
         this.x = x;
         this.y = y;
         syncBounds();
     }
 
+    /**
+     * Sets texture.
+     *
+     * @param texture the texture
+     */
     public void setTexture(Texture texture) {
         if (texture != null) {
             texture.setFilter(TextureFilter.Nearest, TextureFilter.Nearest);
@@ -105,18 +156,40 @@ public class Player extends Character {
         this.animationTime = 0f;
     }
 
+    /**
+     * Gets bounds.
+     *
+     * @return the bounds
+     */
     public Rectangle getBounds() {
         return bounds;
     }
 
+    /**
+     * Gets facing.
+     *
+     * @return the facing
+     */
     public Facing getFacing() {
         return facing;
     }
 
+    /**
+     * Is moving boolean.
+     *
+     * @return the boolean
+     */
     public boolean isMoving() {
         return moving;
     }
 
+    /**
+     * Sets movement state.
+     *
+     * @param moveX  the move x
+     * @param moveY  the move y
+     * @param moving the moving
+     */
     public void setMovementState(float moveX, float moveY, boolean moving) {
         Facing nextFacing = resolveFacing(moveX, moveY, this.facing);
 

@@ -6,8 +6,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/**
+ * The type Game timer test.
+ */
 class GameTimerTest {
 
+    /**
+     * Timer counts whole seconds only.
+     */
     @Test
     void timerCountsWholeSecondsOnly() {
         GameTimer timer = new GameTimer();
@@ -19,6 +25,9 @@ class GameTimerTest {
         assertEquals(1, timer.getTotalSeconds());
     }
 
+    /**
+     * Timer pause and resume work.
+     */
     @Test
     void timerPauseAndResumeWork() {
         GameTimer timer = new GameTimer();
@@ -34,6 +43,9 @@ class GameTimerTest {
         assertTrue(timer.isRunning());
     }
 
+    /**
+     * Timer reset overloads work and format is stable.
+     */
     @Test
     void timerResetOverloadsWorkAndFormatIsStable() {
         GameTimer timer = new GameTimer();

@@ -1,20 +1,22 @@
 package sk.fiit.ithelper.screen;
 
+import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.OrthographicCamera;
+import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import sk.fiit.ithelper.core.GameWorld;
 import sk.fiit.ithelper.entity.Npc;
 import sk.fiit.ithelper.entity.NpcSkin;
-import sk.fiit.ithelper.entity.NpcState;
 import sk.fiit.ithelper.entity.RoomObject;
-import com.badlogic.gdx.graphics.Texture;
-import com.badlogic.gdx.graphics.g2d.BitmapFont;
-import com.badlogic.gdx.graphics.g2d.TextureRegion;
-import com.badlogic.gdx.Gdx;
 
 import java.util.EnumMap;
 import java.util.Map;
 
+/**
+ * The type Game world renderer.
+ */
 public class GameWorldRenderer {
 
     private static final int SHEET_ROWS = 4;
@@ -30,6 +32,12 @@ public class GameWorldRenderer {
     private final Map<NpcSkin, Texture> npcTextures = new EnumMap<>(NpcSkin.class);
     private final Map<NpcSkin, TextureRegion[][]> npcFramesMap = new EnumMap<>(NpcSkin.class);
 
+    /**
+     * Instantiates a new Game world renderer.
+     *
+     * @param batch the batch
+     * @param font  the font
+     */
     public GameWorldRenderer(SpriteBatch batch, BitmapFont font) {
         this.batch = batch;
         this.font = font;
@@ -44,6 +52,12 @@ public class GameWorldRenderer {
         npcFramesMap.put(skin, splitFrames(tex));
     }
 
+    /**
+     * Render.
+     *
+     * @param gameWorld the game world
+     * @param camera    the camera
+     */
     public void render(GameWorld gameWorld, OrthographicCamera camera) {
         if (gameWorld == null || camera == null) {
             return;
@@ -81,7 +95,9 @@ public class GameWorldRenderer {
         if (!indicator.isEmpty()) {
             float textX = drawX + RENDER_WIDTH / 2f - 4f;
             float textY = drawY + RENDER_HEIGHT + 15f;
+            font.setColor(com.badlogic.gdx.graphics.Color.RED);
             font.draw(batch, indicator, textX, textY);
+            font.setColor(com.badlogic.gdx.graphics.Color.YELLOW);
         }
     }
 
@@ -114,6 +130,9 @@ public class GameWorldRenderer {
         return result;
     }
 
+    /**
+     * Dispose.
+     */
     public void dispose() {
         for (Texture tex : npcTextures.values()) {
             tex.dispose();

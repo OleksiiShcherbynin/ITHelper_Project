@@ -3,8 +3,14 @@ package sk.fiit.ithelper.entity;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+/**
+ * The type Npc test.
+ */
 class NpcTest {
 
+    /**
+     * Npc moves to station and reaches it.
+     */
     @Test
     void npcMovesToStationAndReachesIt() {
         Npc npc = new Npc(0f, 0f, "TestNPC");
@@ -26,6 +32,9 @@ class NpcTest {
         assertEquals(100f, npc.getX(), 15f);
     }
 
+    /**
+     * Npc skin is assigned correctly.
+     */
     @Test
     void npcSkinIsAssignedCorrectly() {
         Npc student = new Npc(0f, 0f, "S", NpcSkin.STUDENT);

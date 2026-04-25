@@ -12,8 +12,14 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/**
+ * The type Task coverage test.
+ */
 class TaskCoverageTest {
 
+    /**
+     * Wifi task process and reset work.
+     */
     @Test
     void wifiTaskProcessAndResetWork() {
         WifiFixTask task = new WifiFixTask();
@@ -30,6 +36,9 @@ class TaskCoverageTest {
         assertTrue(task.toString().contains("Wi-Fi Fix"));
     }
 
+    /**
+     * Server and printer tasks advance progress.
+     */
     @Test
     void serverAndPrinterTasksAdvanceProgress() {
         Player player = new Player(0f, 0f);
@@ -43,6 +52,9 @@ class TaskCoverageTest {
         assertTrue(printerTask.getProgress() > 0f);
     }
 
+    /**
+     * Task manager assigns task to station.
+     */
     @Test
     void taskManagerAssignsTaskToStation() {
         TaskManager manager = new TaskManager();
@@ -51,10 +63,15 @@ class TaskCoverageTest {
         manager.assignNextTask(station);
 
         assertTrue(station.hasTask());
-        assertTrue(station.isAvailable());
+        assertFalse(station.isAvailable());
         assertTrue(manager.hasTasksLeft());
     }
 
+    /**
+     * Task manager handles empty queue safely.
+     *
+     * @throws Exception the exception
+     */
     @Test
     void taskManagerHandlesEmptyQueueSafely() throws Exception {
         TaskManager manager = new TaskManager();
@@ -70,16 +87,22 @@ class TaskCoverageTest {
 
         assertTrue(assigned);
         assertTrue(station.hasTask());
-        assertTrue(station.isAvailable());
+        assertFalse(station.isAvailable());
         assertTrue(manager.hasTasksLeft());
     }
 
+    /**
+     * Placeholder task classes can be created.
+     */
     @Test
     void placeholderTaskClassesCanBeCreated() {
         assertNotNull(new NetworkTask());
         assertNotNull(new HardwareTask());
     }
 
+    /**
+     * Station interaction processes task and completes safely.
+     */
     @Test
     void stationInteractionProcessesTaskAndCompletesSafely() {
         TestStation station = new TestStation();
@@ -92,6 +115,9 @@ class TaskCoverageTest {
         assertTrue(station.isAvailable());
     }
 
+    /**
+     * Station interaction without task does not throw.
+     */
     @Test
     void stationInteractionWithoutTaskDoesNotThrow() {
         TestStation station = new TestStation();

@@ -8,10 +8,16 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+/**
+ * The type Player movement system test.
+ */
 class PlayerMovementSystemTest {
 
     private static final float EPS = 0.001f;
 
+    /**
+     * Movement diagonal is normalized.
+     */
     @Test
     void movementDiagonalIsNormalized() {
         PlayerMovementSystem system = new PlayerMovementSystem();
@@ -29,6 +35,9 @@ class PlayerMovementSystemTest {
         assertEquals(player.getSpeed(), distance, EPS);
     }
 
+    /**
+     * Movement blocked by collision block.
+     */
     @Test
     void movementBlockedByCollisionBlock() {
         PlayerMovementSystem system = new PlayerMovementSystem();
@@ -45,6 +54,9 @@ class PlayerMovementSystemTest {
         assertEquals(startY, player.getY(), EPS);
     }
 
+    /**
+     * Movement blocked by world bounds.
+     */
     @Test
     void movementBlockedByWorldBounds() {
         PlayerMovementSystem system = new PlayerMovementSystem();

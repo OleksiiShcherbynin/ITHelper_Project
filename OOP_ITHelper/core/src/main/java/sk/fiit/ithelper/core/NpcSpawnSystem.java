@@ -22,19 +22,22 @@ public class NpcSpawnSystem {
     public static final float Y_OFFSET = 70f;
 
     public static final float[][] NPC_WAYPOINTS = {
-        { 800f, 180f + Y_OFFSET },
-        { 800f, 110f + Y_OFFSET },
-        { 840, 120 + Y_OFFSET },
-        { 940f, 150f + Y_OFFSET },
-        { 980f, 160f + Y_OFFSET },
-        { 1040f, 160f + Y_OFFSET },
-        { 1120f, 160f + Y_OFFSET }
+            { 800f, 180f + Y_OFFSET },
+            { 800f, 110f + Y_OFFSET },
+            { 840, 120 + Y_OFFSET },
+            { 940f, 150f + Y_OFFSET },
+            { 980f, 165f + Y_OFFSET }, // 3
+            { 1040f, 165f + Y_OFFSET }, // 2
+            { 1120f, 165f + Y_OFFSET } // 1
     };
 
     private static final float[] PATH_TO_EXIT = {
-        700f, 130f + Y_OFFSET,
-        400f, 200f + Y_OFFSET,
-        40f, 300f + Y_OFFSET
+            1040f, 175f + Y_OFFSET,
+            980f, 175f + Y_OFFSET,
+            940f, 175f + Y_OFFSET,
+            840f, 120f + Y_OFFSET,
+            800f, 110f + Y_OFFSET,
+            800f, 180f + Y_OFFSET
     };
 
     private final List<Npc> queueNpcs = new ArrayList<>();
@@ -153,7 +156,6 @@ public class NpcSpawnSystem {
     }
 
     private float[] buildPathToSlot(int slotIndex) {
-
         int targetIndex = NPC_WAYPOINTS.length - 1 - slotIndex;
         float[] path = new float[(targetIndex + 1) * 2];
         for (int i = 0; i <= targetIndex; i++) {
@@ -165,10 +167,10 @@ public class NpcSpawnSystem {
 
     private float[] buildExitPath(float currentX, float currentY) {
         return new float[] {
-            currentX, currentY,
-            PATH_TO_EXIT[0], PATH_TO_EXIT[1],
-            PATH_TO_EXIT[2], PATH_TO_EXIT[3],
-            PATH_TO_EXIT[4], PATH_TO_EXIT[5]
+                currentX, currentY,
+                PATH_TO_EXIT[0], PATH_TO_EXIT[1],
+                PATH_TO_EXIT[2], PATH_TO_EXIT[3],
+                PATH_TO_EXIT[4], PATH_TO_EXIT[5]
         };
     }
 

@@ -11,9 +11,20 @@ import com.badlogic.gdx.utils.ScreenUtils;
 import sk.fiit.ithelper.core.GameWorld;
 import sk.fiit.ithelper.entity.RoomObject;
 
+/**
+ * The type Main.
+ */
 public class Main extends ApplicationAdapter {
 
-    private enum GameState { RUNNING, PAUSED }
+    private enum GameState {
+        /**
+         * Running game state.
+         */
+        RUNNING,
+        /**
+         * Paused game state.
+         */
+        PAUSED }
     private GameState gameState = GameState.RUNNING;
 
     private SpriteBatch batch;

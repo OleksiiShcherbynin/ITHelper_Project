@@ -7,10 +7,16 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/**
+ * The type Character and player test.
+ */
 class CharacterAndPlayerTest {
 
     private static final float EPS = 0.001f;
 
+    /**
+     * Character move towards target reaches point when step is big enough.
+     */
     @Test
     void characterMoveTowardsTargetReachesPointWhenStepIsBigEnough() {
         DummyCharacter character = new DummyCharacter(0f, 0f, 10f, "Dummy");
@@ -21,6 +27,9 @@ class CharacterAndPlayerTest {
         assertEquals(4f, character.getY(), EPS);
     }
 
+    /**
+     * Character move towards target moves partially when step is small.
+     */
     @Test
     void characterMoveTowardsTargetMovesPartiallyWhenStepIsSmall() {
         DummyCharacter character = new DummyCharacter(0f, 0f, 1f, "Dummy");
@@ -31,6 +40,9 @@ class CharacterAndPlayerTest {
         assertEquals(0.8f, character.getY(), EPS);
     }
 
+    /**
+     * Player position and basic move work.
+     */
     @Test
     void playerPositionAndBasicMoveWork() {
         Player player = new Player(10f, 20f);
@@ -44,6 +56,9 @@ class CharacterAndPlayerTest {
         assertTrue(player.getSpeed() > 0f);
     }
 
+    /**
+     * Player target move currently does nothing.
+     */
     @Test
     void playerTargetMoveCurrentlyDoesNothing() {
         Player player = new Player(10f, 20f);
@@ -54,6 +69,9 @@ class CharacterAndPlayerTest {
         assertEquals(20f, player.getY(), EPS);
     }
 
+    /**
+     * Player facing updates from movement state.
+     */
     @Test
     void playerFacingUpdatesFromMovementState() {
         Player player = new Player(10f, 20f);

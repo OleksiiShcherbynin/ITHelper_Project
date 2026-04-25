@@ -9,8 +9,14 @@ import sk.fiit.ithelper.task.TaskManager;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/**
+ * The type Task manager test.
+ */
 class TaskManagerTest {
 
+    /**
+     * Queue is not empty after creation.
+     */
     @Test
     void queueIsNotEmptyAfterCreation() {
         TaskManager manager = new TaskManager();
@@ -18,6 +24,9 @@ class TaskManagerTest {
         assertTrue(result);
     }
 
+    /**
+     * Assign next task assigns only when station is valid and free.
+     */
     @Test
     void assignNextTaskAssignsOnlyWhenStationIsValidAndFree() {
         TaskManager manager = new TaskManager();

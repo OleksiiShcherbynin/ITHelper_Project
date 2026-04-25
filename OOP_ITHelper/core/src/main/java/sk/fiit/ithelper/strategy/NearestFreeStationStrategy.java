@@ -5,6 +5,9 @@ import sk.fiit.ithelper.station.InteractiveObject;
 
 import java.util.List;
 
+/**
+ * The type Nearest free station strategy.
+ */
 public class NearestFreeStationStrategy implements NpcTargetSelectionStrategy {
 
     @Override

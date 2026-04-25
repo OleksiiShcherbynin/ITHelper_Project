@@ -3,8 +3,10 @@ package sk.fiit.ithelper;
 import com.badlogic.gdx.Game;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
-import sk.fiit.ithelper.screen.GameScreen;
 
+/**
+ * The type It helper game.
+ */
 public class ITHelperGame extends Game {
 
     private SpriteBatch batch;
@@ -17,7 +19,7 @@ public class ITHelperGame extends Game {
         camera.setToOrtho(false);
         camera.update();
 
-        setScreen(new GameScreen(this));
+        setScreen(new sk.fiit.ithelper.screen.MenuScreen(this));
     }
 
     @Override
@@ -28,14 +30,30 @@ public class ITHelperGame extends Game {
         }
     }
 
+    /**
+     * Gets batch.
+     *
+     * @return the batch
+     */
     public SpriteBatch getBatch() {
         return batch;
     }
 
+    /**
+     * Gets camera.
+     *
+     * @return the camera
+     */
     public OrthographicCamera getCamera() {
         return camera;
     }
 
+    /**
+     * Sets viewport.
+     *
+     * @param width  the width
+     * @param height the height
+     */
     public void setViewport(float width, float height) {
         camera.setToOrtho(false, width, height);
         camera.update();

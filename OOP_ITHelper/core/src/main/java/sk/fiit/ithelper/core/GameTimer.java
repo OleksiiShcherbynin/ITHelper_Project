@@ -1,17 +1,28 @@
 package sk.fiit.ithelper.core;
 
+/**
+ * The type Game timer.
+ */
 public class GameTimer {
 
     private float accumulator; // дробные секунды
     private int totalSeconds;
     private boolean running;
 
+    /**
+     * Instantiates a new Game timer.
+     */
     public GameTimer() {
         accumulator  = 0f;
         totalSeconds = 0;
         running      = true;
     }
 
+    /**
+     * Update.
+     *
+     * @param delta the delta
+     */
     public void update(float delta) {
         if (!running) return;
         accumulator += delta;
@@ -22,19 +33,46 @@ public class GameTimer {
         }
     }
 
+    /**
+     * Pause.
+     */
     public void pause()  { running = false; }
+
+    /**
+     * Resume.
+     */
     public void resume() { running = true; }
 
+    /**
+     * Reset.
+     */
     public void reset() {
         accumulator  = 0f;
         totalSeconds = 0;
     }
+
+    /**
+     * Reset.
+     *
+     * @param startFrom the start from
+     */
     public void reset(int startFrom) {
         accumulator  = 0f;
         totalSeconds = startFrom;
     }
 
+    /**
+     * Gets total seconds.
+     *
+     * @return the total seconds
+     */
     public int getTotalSeconds() { return totalSeconds; }
+
+    /**
+     * Is running boolean.
+     *
+     * @return the boolean
+     */
     public boolean isRunning()   { return running; }
 
     @Override
