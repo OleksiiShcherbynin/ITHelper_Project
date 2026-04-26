@@ -35,7 +35,7 @@ public class SaveManagerTest {
         assertEquals(1000, data.playerScore);
         assertEquals(120.0f, data.elapsedSeconds);
 
-        manager.saveGame(2000, 300, 2);
+        manager.saveGame(2000, 300, 2, 10.0f, 0.05f);
         verify(mockHandle).writeString(anyString(), eq(false));
     }
 }

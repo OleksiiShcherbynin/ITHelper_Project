@@ -37,6 +37,9 @@ class GameWorldInteractionFlowTest {
         assertNotNull(world.getActivePlayerTask());
     }
 
+    /**
+     * Full task lifecycle flow.
+     */
     @Test
     void fullTaskLifecycleFlow() {
         GameWorld world = new GameWorld();
@@ -50,7 +53,7 @@ class GameWorldInteractionFlowTest {
         assertNotNull(station);
         world.getPlayer().setPosition(station.getX(), station.getY());
 
-        for (int i = 0; i < 200; i++) {
+        for (int i = 0; i < 300; i++) {
             world.update(0.1f, new WorldInputState(0, 0, true, true));
         }
 

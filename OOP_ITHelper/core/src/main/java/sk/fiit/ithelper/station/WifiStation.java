@@ -42,8 +42,6 @@ public class WifiStation extends InteractiveObject {
     }
 
 
-    @Override
-    public void update(float delta) { }
 
     @Override
     public void render(SpriteBatch batch) {

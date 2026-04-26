@@ -75,7 +75,6 @@ class NpcSpawnSystemTest {
         TaskManager manager = new TaskManager();
         NpcSpawnSystem system = new NpcSpawnSystem(manager);
         system.update(0.1f);
-        // NPC is moving, not WAITING_IN_QUEUE yet
         assertNull(system.acceptTaskFromFrontNpc());
     }
 
@@ -96,7 +95,8 @@ class NpcSpawnSystemTest {
     void getActiveNpcsReturnsAll() {
         TaskManager manager = new TaskManager();
         NpcSpawnSystem system = new NpcSpawnSystem(manager);
-        for (int i = 0; i < 1000; i++) system.update(0.1f);
+        for (int i = 0; i < 1000; i++)
+            system.update(0.1f);
         assertFalse(system.getActiveNpcs().isEmpty());
     }
 }

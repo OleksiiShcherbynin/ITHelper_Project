@@ -23,6 +23,11 @@ public class MenuScreen implements Screen {
     private final Stage stage;
     private final BitmapFont font;
 
+    /**
+     * Instantiates a new Menu screen.
+     *
+     * @param game the game
+     */
     public MenuScreen(ITHelperGame game) {
         this.game = game;
         this.stage = new Stage(new FitViewport(800, 480));
@@ -42,10 +47,7 @@ public class MenuScreen implements Screen {
         Label title = new Label("IT HELPER", labelStyle);
         title.setFontScale(2.5f);
 
-        TextButton.TextButtonStyle buttonStyle = new TextButton.TextButtonStyle();
-        buttonStyle.font = font;
-        buttonStyle.fontColor = Color.BLUE;
-        buttonStyle.overFontColor = Color.RED;
+        TextButton.TextButtonStyle buttonStyle = sk.fiit.ithelper.utils.UiUtils.createButtonStyle(font, Color.LIGHT_GRAY);
 
         TextButton startBtn = new TextButton("New Game", buttonStyle);
         TextButton loadBtn = new TextButton("Load Game", buttonStyle);
@@ -77,9 +79,9 @@ public class MenuScreen implements Screen {
         });
 
         table.add(title).padBottom(50).row();
-        table.add(startBtn).padBottom(20).row();
-        table.add(loadBtn).padBottom(20).row();
-        table.add(exitBtn);
+        table.add(startBtn).size(250, 50).padBottom(20).row();
+        table.add(loadBtn).size(250, 50).padBottom(20).row();
+        table.add(exitBtn).size(250, 50);
     }
 
     @Override

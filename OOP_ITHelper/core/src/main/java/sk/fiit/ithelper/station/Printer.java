@@ -41,8 +41,6 @@ public class Printer extends InteractiveObject {
         super.interact(player, delta);
     }
 
-    @Override
-    public void update(float delta) { }
 
     @Override
     public void render(SpriteBatch batch) {

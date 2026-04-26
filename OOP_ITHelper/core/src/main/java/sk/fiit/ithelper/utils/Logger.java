@@ -4,6 +4,8 @@ package sk.fiit.ithelper.utils;
  * The type Logger.
  */
 public class Logger {
+    private Logger() {
+    }
     /**
      * The enum Log level.
      */

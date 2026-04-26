@@ -112,7 +112,7 @@ class TaskCoverageTest {
         station.interact(player, 0.1f);
 
         assertFalse(station.hasTask());
-        assertTrue(station.isAvailable());
+        assertFalse(station.isAvailable()); // Now in COOLDOWN
     }
 
     /**
@@ -138,10 +138,6 @@ class TaskCoverageTest {
         @Override
         public void interact(Player player, float delta) {
             super.interact(player, 0.1f);
-        }
-
-        @Override
-        public void update(float delta) {
         }
 
         @Override

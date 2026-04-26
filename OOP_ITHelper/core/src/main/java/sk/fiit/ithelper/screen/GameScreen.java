@@ -34,7 +34,20 @@ import java.util.Map;
  */
 public class GameScreen implements Screen {
 
-    private enum GameState { RUNNING, PAUSED }
+    private enum GameState {
+        /**
+         * Running game state.
+         */
+        RUNNING,
+        /**
+         * Paused game state.
+         */
+        PAUSED,
+        /**
+         * Shop game state.
+         */
+        SHOP
+    }
 
     private static final float BASE_VIEWPORT_WIDTH = 800f;
     private static final float BASE_VIEWPORT_HEIGHT = 480f;
@@ -53,16 +66,34 @@ public class GameScreen implements Screen {
     private SaveManager.GameStateData initialData;
     private float worldWidth;
     private float worldHeight;
+    private UpgradeShopOverlay shopOverlay;
 
+    /**
+     * Instantiates a new Game screen.
+     *
+     * @param game the game
+     */
     public GameScreen(ITHelperGame game) {
         this.game = game;
     }
 
+    /**
+     * Instantiates a new Game screen.
+     *
+     * @param game the game
+     * @param data the data
+     */
     public GameScreen(ITHelperGame game, SaveManager.GameStateData data) {
         this.game = game;
         this.initialData = data;
     }
 
+    /**
+     * Instantiates a new Game screen.
+     *
+     * @param game  the game
+     * @param world the world
+     */
     public GameScreen(ITHelperGame game, GameWorld world) {
         this.game = game;
         this.gameWorld = world;
@@ -88,17 +119,27 @@ public class GameScreen implements Screen {
             Map<String, Rectangle> interactionZones = loadInteractionZones(tiledMap);
             float[] movementBoundaryPoints = createMovementBoundaryPoints();
             gameWorld = new GameWorld(worldWidth, worldHeight, collisions, movementBoundaryPoints, interactionZones);
-            
+
             if (initialData != null) {
                 gameWorld.getLevelManager().setCurrentDay(initialData.currentDay);
+                gameWorld.getLevelManager().setTotalScore(initialData.playerScore);
                 gameWorld.getPlayer().addScore(initialData.playerScore);
                 gameWorld.getGameTimer().reset(initialData.elapsedSeconds);
+                gameWorld.getLevelManager().setUpgrades(initialData.timeBonus, initialData.speedBonus);
             }
         } else {
-            worldWidth = gameWorld.getObjects().stream().filter(o -> o instanceof InteractiveObject).findFirst().map(o -> 1600f).orElse(1600f); // Fallback
+            worldWidth = gameWorld.getObjects().stream().filter(o -> o instanceof InteractiveObject).findFirst()
+                    .map(o -> 1600f).orElse(1600f);
             worldHeight = 533f;
         }
-        
+
+        if (shopOverlay == null) {
+            shopOverlay = new UpgradeShopOverlay(gameWorld.getLevelManager(), () -> {
+                gameState = GameState.RUNNING;
+                Gdx.input.setInputProcessor(null);
+            });
+        }
+
         gameWorld.getPlayer().setTexture(playerTexture);
         game.setViewport(BASE_VIEWPORT_WIDTH, BASE_VIEWPORT_HEIGHT);
         resize(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
@@ -106,7 +147,8 @@ public class GameScreen implements Screen {
 
     private List<Rectangle> loadCollisionBlocks(TiledMap map) {
         List<Rectangle> blocks = new ArrayList<>();
-        if (map.getLayers().get("collisions") == null) return blocks;
+        if (map.getLayers().get("collisions") == null)
+            return blocks;
         MapObjects objects = map.getLayers().get("collisions").getObjects();
         for (MapObject object : objects) {
             if (object instanceof RectangleMapObject rectObject) {
@@ -119,7 +161,8 @@ public class GameScreen implements Screen {
 
     private Map<String, Rectangle> loadInteractionZones(TiledMap map) {
         Map<String, Rectangle> zones = new java.util.HashMap<>();
-        if (map.getLayers().get("interactions") == null) return zones;
+        if (map.getLayers().get("interactions") == null)
+            return zones;
         MapObjects objects = map.getLayers().get("interactions").getObjects();
         for (MapObject object : objects) {
             if (object instanceof RectangleMapObject rectObject) {
@@ -138,22 +181,42 @@ public class GameScreen implements Screen {
 
     @Override
     public void render(float delta) {
-        if (Gdx.input.isKeyJustPressed(Input.Keys.P)) {
-            gameState = (gameState == GameState.RUNNING) ? GameState.PAUSED : GameState.RUNNING;
+        if (Gdx.input.isKeyJustPressed(Input.Keys.M)) {
+            if (gameState == GameState.SHOP) {
+                gameState = GameState.RUNNING;
+                Gdx.input.setInputProcessor(null);
+            } else {
+                gameState = GameState.SHOP;
+                shopOverlay.updateLabels();
+                Gdx.input.setInputProcessor(shopOverlay.getStage());
+            }
         }
 
-        WorldInputState inputState = (gameState == GameState.RUNNING) ? inputProvider.readInput() : WorldInputState.none();
+        if (Gdx.input.isKeyJustPressed(Input.Keys.P)) {
+            if (gameState == GameState.RUNNING) {
+                gameState = GameState.PAUSED;
+            } else if (gameState == GameState.PAUSED) {
+                gameState = GameState.RUNNING;
+            }
+        }
+
+        WorldInputState inputState = (gameState == GameState.RUNNING) ? inputProvider.readInput()
+                : WorldInputState.none();
         float updateDelta = (gameState == GameState.RUNNING) ? delta : 0f;
         gameWorld.update(updateDelta, inputState);
 
-        // Day Completion Check
         if (gameWorld.getLevelManager().isDayComplete()) {
-            game.setScreen(new DaySuccessScreen(game, gameWorld));
+            gameWorld.getLevelManager().addElapsedTime(gameWorld.getGameTimer().getTotalSeconds());
+            if (gameWorld.getLevelManager().getCurrentDay() == 5 && !gameWorld.getLevelManager().isInfiniteMode()) {
+                game.setScreen(new VictoryScreen(game, gameWorld));
+            } else {
+                game.setScreen(new DaySuccessScreen(game, gameWorld));
+            }
             return;
         }
 
-        // Time Limit Check (3 minutes = 180s)
-        if (gameWorld.getGameTimer().getTotalSeconds() >= 180) {
+        float limit = 180f + gameWorld.getLevelManager().getTimeBonus();
+        if (gameWorld.getGameTimer().getTotalSeconds() >= limit) {
             game.setScreen(new GameOverScreen(game, gameWorld.getPlayer().getScore()));
             dispose();
             return;
@@ -161,6 +224,10 @@ public class GameScreen implements Screen {
 
         updateCameraToPlayer(delta);
         draw();
+
+        if (gameState == GameState.SHOP) {
+            shopOverlay.render(delta);
+        }
     }
 
     private void draw() {
@@ -176,20 +243,21 @@ public class GameScreen implements Screen {
         float hudTop = camera.position.y + camera.viewportHeight / 2f;
         float hudBottom = camera.position.y - camera.viewportHeight / 2f;
 
-        // TOP HUD
         font.draw(batch, "Time: " + gameWorld.getGameTimer().toString(), hudX + 20, hudTop - 20);
         font.draw(batch, "Total Score: " + gameWorld.getPlayer().getScore(), hudX + 20, hudTop - 45);
 
-        // BOTTOM HUD (Level Info)
         font.draw(batch, "DAY: " + gameWorld.getLevelManager().getCurrentDay(), hudX + 20, hudBottom + 60);
-        font.draw(batch, "GOAL: " + gameWorld.getLevelManager().getDayScore() + " / " + gameWorld.getLevelManager().getPointsTarget(), hudX + 20, hudBottom + 40);
-        font.draw(batch, "LIMIT: 3:00", hudX + 20, hudBottom + 20);
+        font.draw(batch, "GOAL: " + gameWorld.getLevelManager().getDayScore() + " / "
+                + gameWorld.getLevelManager().getPointsTarget(), hudX + 20, hudBottom + 40);
+        int totalLimit = 180 + (int) gameWorld.getLevelManager().getTimeBonus();
+        int mins = totalLimit / 60;
+        int secs = totalLimit % 60;
+        font.draw(batch, String.format("LIMIT: %d:%02d", mins, secs), hudX + 20, hudBottom + 20);
 
         if (gameState == GameState.PAUSED) {
             font.draw(batch, "PAUSED (P)", camera.position.x - 60, hudTop - 20);
         }
 
-        // ACTIVE TASK (RIGHT TOP)
         sk.fiit.ithelper.task.Task playerTask = gameWorld.getActivePlayerTask();
         if (playerTask != null) {
             font.draw(batch, "TASK: " + playerTask.getName(), hudRight - 220, hudTop - 20);
@@ -202,7 +270,6 @@ public class GameScreen implements Screen {
             }
         }
 
-        // INTERACTION INFO (ABOVE PLAYER)
         Interactable nearest = gameWorld.getCurrentInteractable();
         Interactable active = gameWorld.getActiveInteractable();
         if (nearest != null) {
@@ -218,24 +285,49 @@ public class GameScreen implements Screen {
 
     private void updateCameraToPlayer(float delta) {
         OrthographicCamera camera = game.getCamera();
-        float targetX = Math.max(camera.viewportWidth / 2f, Math.min(gameWorld.getPlayer().getX(), 1600f - camera.viewportWidth / 2f));
-        float targetY = Math.max(camera.viewportHeight / 2f, Math.min(gameWorld.getPlayer().getY(), 533f - camera.viewportHeight / 2f));
+        float targetX = Math.max(camera.viewportWidth / 2f,
+                Math.min(gameWorld.getPlayer().getX(), 1600f - camera.viewportWidth / 2f));
+        float targetY = Math.max(camera.viewportHeight / 2f,
+                Math.min(gameWorld.getPlayer().getY(), 533f - camera.viewportHeight / 2f));
         float lerp = Math.min(1f, 5f * delta);
         camera.position.x += (targetX - camera.position.x) * lerp;
         camera.position.y += (targetY - camera.position.y) * lerp;
         camera.update();
     }
 
-    @Override public void resize(int w, int h) { game.getCamera().setToOrtho(false, BASE_VIEWPORT_WIDTH, BASE_VIEWPORT_HEIGHT); }
-    @Override public void pause() {}
-    @Override public void resume() {}
-    @Override public void hide() {}
-    @Override public void dispose() {
-        if (gameWorld != null) gameWorld.dispose();
-        if (worldRenderer != null) worldRenderer.dispose();
+    @Override
+    public void resize(int w, int h) {
+        game.getCamera().setToOrtho(false, BASE_VIEWPORT_WIDTH, BASE_VIEWPORT_HEIGHT);
+        if (shopOverlay != null)
+            shopOverlay.updateViewport(w, h);
+    }
+
+    @Override
+    public void pause() {
+    }
+
+    @Override
+    public void resume() {
+    }
+
+    @Override
+    public void hide() {
+    }
+
+    @Override
+    public void dispose() {
+        if (gameWorld != null)
+            gameWorld.dispose();
+        if (worldRenderer != null)
+            worldRenderer.dispose();
+        if (shopOverlay != null)
+            shopOverlay.dispose();
         font.dispose();
-        if (playerTexture != null) playerTexture.dispose();
-        if (mapRenderer != null) mapRenderer.dispose();
-        if (tiledMap != null) tiledMap.dispose();
+        if (playerTexture != null)
+            playerTexture.dispose();
+        if (mapRenderer != null)
+            mapRenderer.dispose();
+        if (tiledMap != null)
+            tiledMap.dispose();
     }
 }

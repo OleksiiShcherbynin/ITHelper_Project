@@ -1,12 +1,139 @@
 package sk.fiit.ithelper.core;
 
+import sk.fiit.ithelper.utils.Logger;
+
 /**
- * Manages game days, point targets, and difficulty scaling.
+ * Manages game levels (days), difficulty scaling, and player upgrades.
  */
 public class LevelManager {
     private int currentDay = 1;
-    private int totalScore = 0;
     private int dayScore = 0;
+    private int totalScore = 0;
+    private float totalElapsedTime = 0;
+    private boolean infiniteMode = false;
+
+    private float timeBonus = 0;
+    private float speedBonus = 0;
+
+    /**
+     * Instantiates a new Level manager.
+     */
+    public LevelManager() {
+    }
+
+    /**
+     * Add score.
+     *
+     * @param points the points
+     */
+    public void addScore(int points) {
+        this.dayScore += points;
+        this.totalScore += points;
+    }
+
+    /**
+     * Spend points boolean.
+     *
+     * @param amount the amount
+     * @return the boolean
+     */
+    public boolean spendPoints(int amount) {
+        if (totalScore >= amount) {
+            totalScore -= amount;
+            Logger.info("LevelManager", "Spent " + amount + " points. Remaining: " + totalScore);
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * Apply time upgrade.
+     */
+    public void applyTimeUpgrade() {
+        if (spendPoints(100)) {
+            timeBonus += 10f;
+            Logger.info("LevelManager", "Time upgrade applied. Total bonus: " + timeBonus + "s");
+        }
+    }
+
+    /**
+     * Apply speed upgrade.
+     */
+    public void applySpeedUpgrade() {
+        if (spendPoints(100)) {
+            speedBonus += 0.05f;
+            Logger.info("LevelManager", "Speed upgrade applied. Total bonus: +" + (speedBonus * 100) + "%");
+        }
+    }
+
+    /**
+     * Gets points target.
+     *
+     * @return the points target
+     */
+    public int getPointsTarget() {
+        return switch (currentDay) {
+            case 1 -> 600;
+            case 2 -> 1200;
+            case 3 -> 2000;
+            case 4 -> 3000;
+            case 5 -> 4500;
+            default -> 5000 + (currentDay * 1000);
+        };
+    }
+
+    /**
+     * Gets difficulty multiplier.
+     *
+     * @return the difficulty multiplier
+     */
+    public float getDifficultyMultiplier() {
+        float baseMultiplier = switch (currentDay) {
+            case 1 -> 1.0f;
+            case 2 -> 0.80f;
+            case 3 -> 0.60f;
+            case 4 -> 0.45f;
+            case 5 -> 0.35f;
+            default -> 0.30f;
+        };
+        return baseMultiplier * (1.0f + speedBonus);
+    }
+
+    /**
+     * Gets time bonus.
+     *
+     * @return the time bonus
+     */
+    public float getTimeBonus() {
+        return timeBonus;
+    }
+
+    /**
+     * Gets speed bonus.
+     *
+     * @return the speed bonus
+     */
+    public float getSpeedBonus() {
+        return speedBonus;
+    }
+
+    /**
+     * Is day complete boolean.
+     *
+     * @return the boolean
+     */
+    public boolean isDayComplete() {
+        return dayScore >= getPointsTarget();
+    }
+
+    /**
+     * Next day.
+     */
+    public void nextDay() {
+        currentDay++;
+        dayScore = 0;
+        Logger.info("LevelManager", "Starting Day " + currentDay);
+    }
 
     /**
      * Gets current day.
@@ -18,55 +145,12 @@ public class LevelManager {
     }
 
     /**
-     * Sets current day.
+     * Gets day score.
      *
-     * @param currentDay the current day
+     * @return the day score
      */
-    public void setCurrentDay(int currentDay) {
-        this.currentDay = Math.max(1, Math.min(5, currentDay));
-    }
-
-    /**
-     * Gets points target for the current day.
-     *
-     * @return the points target
-     */
-    public int getPointsTarget() {
-        return switch (currentDay) {
-            case 1 -> 500;
-            case 2 -> 1000;
-            case 3 -> 1500;
-            case 4 -> 2200;
-            case 5 -> 3000;
-            default -> 500;
-        };
-    }
-
-    /**
-     * Gets difficulty multiplier for task progress.
-     * Slower progress for higher days.
-     *
-     * @return the difficulty multiplier
-     */
-    public float getDifficultyMultiplier() {
-        return switch (currentDay) {
-            case 1 -> 1.0f;
-            case 2 -> 0.85f;
-            case 3 -> 0.70f;
-            case 4 -> 0.60f;
-            case 5 -> 0.50f;
-            default -> 1.0f;
-        };
-    }
-
-    /**
-     * Adds score.
-     *
-     * @param points the points
-     */
-    public void addScore(int points) {
-        this.dayScore += points;
-        this.totalScore += points;
+    public int getDayScore() {
+        return dayScore;
     }
 
     /**
@@ -88,41 +172,58 @@ public class LevelManager {
     }
 
     /**
-     * Gets day score.
+     * Sets current day.
      *
-     * @return the day score
+     * @param currentDay the current day
      */
-    public int getDayScore() {
-        return dayScore;
+    public void setCurrentDay(int currentDay) {
+        this.currentDay = currentDay;
     }
 
     /**
-     * Reset day score for a new level.
-     */
-    public void resetDayScore() {
-        this.dayScore = 0;
-    }
-
-    /**
-     * Advance to next day.
+     * Sets upgrades.
      *
-     * @return true if advanced, false if already at last day
+     * @param timeBonus  the time bonus
+     * @param speedBonus the speed bonus
      */
-    public boolean nextDay() {
-        if (currentDay < 5) {
-            currentDay++;
-            resetDayScore();
-            return true;
-        }
-        return false;
+    public void setUpgrades(float timeBonus, float speedBonus) {
+        this.timeBonus = timeBonus;
+        this.speedBonus = speedBonus;
     }
 
     /**
-     * Is day complete boolean.
+     * Add elapsed time.
+     *
+     * @param seconds the seconds
+     */
+    public void addElapsedTime(float seconds) {
+        this.totalElapsedTime += seconds;
+    }
+
+    /**
+     * Gets total elapsed time.
+     *
+     * @return the total elapsed time
+     */
+    public float getTotalElapsedTime() {
+        return totalElapsedTime;
+    }
+
+    /**
+     * Is infinite mode boolean.
      *
      * @return the boolean
      */
-    public boolean isDayComplete() {
-        return dayScore >= getPointsTarget();
+    public boolean isInfiniteMode() {
+        return infiniteMode;
+    }
+
+    /**
+     * Sets infinite mode.
+     *
+     * @param infiniteMode the infinite mode
+     */
+    public void setInfiniteMode(boolean infiniteMode) {
+        this.infiniteMode = infiniteMode;
     }
 }

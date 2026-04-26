@@ -38,4 +38,26 @@ public class TaskManagerTest {
 
         assertFalse(manager.assignNextTask(null));
     }
+
+    @Test
+    void testSpecificTasks() {
+        Task wifi = new WifiFixTask();
+        assertEquals("WifiStation", wifi.getTargetStationName());
+        
+        Task server = new ServerMaintenanceTask();
+        assertEquals("ServerRack", server.getTargetStationName());
+        
+        Task printer = new PrinterRepairTask();
+        assertEquals("Printer", printer.getTargetStationName());
+        
+        Task hardware = new HardwareTask();
+        assertEquals("SparePartsRack", hardware.getTargetStationName());
+        
+        Task network = new NetworkTask();
+        assertEquals("WifiStation", network.getTargetStationName());
+        
+        assertNotNull(wifi.toString());
+        wifi.reset(50f);
+        assertEquals(50f, wifi.getTimeRequired());
+    }
 }

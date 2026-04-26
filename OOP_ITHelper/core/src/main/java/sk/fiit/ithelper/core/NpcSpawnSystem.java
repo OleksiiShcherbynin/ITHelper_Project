@@ -3,6 +3,10 @@ package sk.fiit.ithelper.core;
 import sk.fiit.ithelper.entity.Npc;
 import sk.fiit.ithelper.entity.NpcSkin;
 import sk.fiit.ithelper.entity.NpcState;
+import sk.fiit.ithelper.entity.RoomObject;
+import sk.fiit.ithelper.station.InteractiveObject;
+import sk.fiit.ithelper.strategy.FirstAvailableStationStrategy;
+import sk.fiit.ithelper.strategy.NpcTargetSelectionStrategy;
 import sk.fiit.ithelper.task.Task;
 import sk.fiit.ithelper.task.TaskManager;
 import sk.fiit.ithelper.utils.Logger;
@@ -13,14 +17,23 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Random;
 
+/**
+ * The type Npc spawn system.
+ */
 public class NpcSpawnSystem {
 
     private static final int QUEUE_SIZE = 3;
     private static final float NPC_SPEED = 130f;
     private static final float SPAWN_DELAY = 2.0f;
 
+    /**
+     * The constant Y_OFFSET.
+     */
     public static final float Y_OFFSET = 70f;
 
+    /**
+     * The constant NPC_WAYPOINTS.
+     */
     public static final float[][] NPC_WAYPOINTS = {
             { 800f, 180f + Y_OFFSET },
             { 800f, 110f + Y_OFFSET },
@@ -31,32 +44,70 @@ public class NpcSpawnSystem {
             { 1120f, 165f + Y_OFFSET } // 1
     };
 
-    private static final float[] PATH_TO_EXIT = {
-            1040f, 175f + Y_OFFSET,
-            980f, 175f + Y_OFFSET,
-            940f, 175f + Y_OFFSET,
-            840f, 120f + Y_OFFSET,
-            800f, 110f + Y_OFFSET,
-            800f, 180f + Y_OFFSET
+    /**
+     * The constant PATH_TO_EXIT.
+     */
+    public static final float[][] PATH_TO_EXIT = {
+            { 1040f, 175f + Y_OFFSET },
+            { 980f, 175f + Y_OFFSET },
+            { 940f, 175f + Y_OFFSET },
+            { 840f, 120f + Y_OFFSET },
+            { 800f, 110f + Y_OFFSET },
+            { 800f, 180f + Y_OFFSET }
     };
 
     private final List<Npc> queueNpcs = new ArrayList<>();
     private final List<Npc> leavingNpcs = new ArrayList<>();
     private final TaskManager taskManager;
     private final Random rng = new Random();
+    private NpcTargetSelectionStrategy targetSelectionStrategy = new FirstAvailableStationStrategy();
+    private List<RoomObject> worldObjects = Collections.emptyList();
 
     private int npcCounter;
     private float spawnTimer;
 
+    /**
+     * Instantiates a new Npc spawn system.
+     *
+     * @param taskManager the task manager
+     */
     public NpcSpawnSystem(TaskManager taskManager) {
         this.taskManager = taskManager;
         this.npcCounter = 0;
         this.spawnTimer = SPAWN_DELAY;
     }
 
+    /**
+     * Sets target selection strategy.
+     *
+     * @param strategy strategy used to pick target station for spawned NPCs
+     */
+    public void setTargetSelectionStrategy(NpcTargetSelectionStrategy strategy) {
+        if (strategy != null) {
+            this.targetSelectionStrategy = strategy;
+        }
+    }
+
+    /**
+     * Sets world objects used by target selection strategy.
+     *
+     * @param objects objects from the current world
+     */
+    public void setWorldObjects(List<RoomObject> objects) {
+        this.worldObjects = (objects == null) ? Collections.emptyList() : objects;
+    }
+
+    /**
+     * Fill initial queue.
+     */
     public void fillInitialQueue() {
     }
 
+    /**
+     * Update.
+     *
+     * @param delta the delta
+     */
     public void update(float delta) {
         if (queueNpcs.size() < QUEUE_SIZE) {
             spawnTimer += delta;
@@ -80,6 +131,11 @@ public class NpcSpawnSystem {
         }
     }
 
+    /**
+     * Accept task from front npc task.
+     *
+     * @return the task
+     */
     public Task acceptTaskFromFrontNpc() {
         if (queueNpcs.isEmpty()) {
             return null;
@@ -101,6 +157,9 @@ public class NpcSpawnSystem {
         return task;
     }
 
+    /**
+     * Complete front npc departure.
+     */
     public void completeFrontNpcDeparture() {
         if (queueNpcs.isEmpty()) {
             return;
@@ -145,8 +204,12 @@ public class NpcSpawnSystem {
         npc.setSpeed(NPC_SPEED);
         npc.setAssignedTask(task);
 
+        InteractiveObject targetStation = targetSelectionStrategy.selectStation(worldObjects, new float[]{startX, startY});
+        npc.setTargetStation(targetStation);
+
         float[] pathToSlot = buildPathToSlot(slotIndex);
-        npc.setPaths(pathToSlot, PATH_TO_EXIT);
+        float[] exitPath = buildExitPath(startX, startY);
+        npc.setPaths(pathToSlot, exitPath);
 
         int waypointIndex = NPC_WAYPOINTS.length - 1 - slotIndex;
         npc.setQueueTarget(NPC_WAYPOINTS[waypointIndex][0], NPC_WAYPOINTS[waypointIndex][1]);
@@ -166,12 +229,14 @@ public class NpcSpawnSystem {
     }
 
     private float[] buildExitPath(float currentX, float currentY) {
-        return new float[] {
-                currentX, currentY,
-                PATH_TO_EXIT[0], PATH_TO_EXIT[1],
-                PATH_TO_EXIT[2], PATH_TO_EXIT[3],
-                PATH_TO_EXIT[4], PATH_TO_EXIT[5]
-        };
+        float[] path = new float[(PATH_TO_EXIT.length + 1) * 2];
+        path[0] = currentX;
+        path[1] = currentY;
+        for (int i = 0; i < PATH_TO_EXIT.length; i++) {
+            path[(i + 1) * 2] = PATH_TO_EXIT[i][0];
+            path[(i + 1) * 2 + 1] = PATH_TO_EXIT[i][1];
+        }
+        return path;
     }
 
     private NpcSkin randomSkin() {
@@ -179,16 +244,31 @@ public class NpcSpawnSystem {
         return skins[rng.nextInt(skins.length)];
     }
 
+    /**
+     * Gets active npcs.
+     *
+     * @return the active npcs
+     */
     public List<Npc> getActiveNpcs() {
         List<Npc> all = new ArrayList<>(queueNpcs);
         all.addAll(leavingNpcs);
         return Collections.unmodifiableList(all);
     }
 
+    /**
+     * Gets queue npcs.
+     *
+     * @return the queue npcs
+     */
     public List<Npc> getQueueNpcs() {
         return Collections.unmodifiableList(queueNpcs);
     }
 
+    /**
+     * Gets front npc.
+     *
+     * @return the front npc
+     */
     public Npc getFrontNpc() {
         return queueNpcs.isEmpty() ? null : queueNpcs.get(0);
     }

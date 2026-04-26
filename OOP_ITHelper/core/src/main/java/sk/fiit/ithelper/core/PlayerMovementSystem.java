@@ -10,6 +10,11 @@ import java.util.List;
  * The type Player movement system.
  */
 public class PlayerMovementSystem {
+    /**
+     * Instantiates a new Player movement system.
+     */
+    public PlayerMovementSystem() {
+    }
 
     private static final float PLAYER_HITBOX_WIDTH = 28f;
     private static final float PLAYER_HITBOX_HEIGHT = 40f;

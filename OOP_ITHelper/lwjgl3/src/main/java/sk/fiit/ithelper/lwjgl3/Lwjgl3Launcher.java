@@ -6,6 +6,13 @@ import sk.fiit.ithelper.ITHelperGame;
 
 /** Launches the desktop (LWJGL3) application. */
 public class Lwjgl3Launcher {
+    private Lwjgl3Launcher() {
+    }
+
+    /**
+     * Main entry point.
+     * @param args the arguments
+     */
     public static void main(String[] args) {
         if (StartupHelper.startNewJvmIfRequired()) return;
         createApplication();

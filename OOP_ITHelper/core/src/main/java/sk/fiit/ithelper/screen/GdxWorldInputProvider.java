@@ -9,6 +9,11 @@ import sk.fiit.ithelper.core.WorldInputState;
  * The type Gdx world input provider.
  */
 public class GdxWorldInputProvider implements WorldInputProvider {
+    /**
+     * Instantiates a new Gdx world input provider.
+     */
+    public GdxWorldInputProvider() {
+    }
 
     @Override
     public WorldInputState readInput() {

@@ -23,6 +23,12 @@ public class GameOverScreen implements Screen {
     private final Stage stage;
     private final BitmapFont font;
 
+    /**
+     * Instantiates a new Game over screen.
+     *
+     * @param game  the game
+     * @param score the score
+     */
     public GameOverScreen(ITHelperGame game, int score) {
         this.game = game;
         this.finalScore = score;
@@ -45,10 +51,7 @@ public class GameOverScreen implements Screen {
         Label scoreLabel = new Label("Final Score: " + finalScore, labelStyle);
         scoreLabel.setFontScale(1.5f);
 
-        TextButton.TextButtonStyle buttonStyle = new TextButton.TextButtonStyle();
-        buttonStyle.font = font;
-        buttonStyle.fontColor = Color.BLUE;
-        buttonStyle.overFontColor = Color.RED;
+        TextButton.TextButtonStyle buttonStyle = sk.fiit.ithelper.utils.UiUtils.createButtonStyle(font, Color.LIGHT_GRAY);
 
         TextButton restartBtn = new TextButton("Restart Game", buttonStyle);
         TextButton menuBtn = new TextButton("Main Menu", buttonStyle);
@@ -69,8 +72,8 @@ public class GameOverScreen implements Screen {
 
         table.add(title).padBottom(20).row();
         table.add(scoreLabel).padBottom(40).row();
-        table.add(restartBtn).padBottom(20).row();
-        table.add(menuBtn);
+        table.add(restartBtn).size(250, 50).padBottom(20).row();
+        table.add(menuBtn).size(250, 50);
     }
 
     @Override

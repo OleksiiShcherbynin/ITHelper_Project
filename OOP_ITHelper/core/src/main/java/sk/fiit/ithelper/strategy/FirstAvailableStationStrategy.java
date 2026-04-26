@@ -9,6 +9,11 @@ import java.util.List;
  * The type First available station strategy.
  */
 public class FirstAvailableStationStrategy implements NpcTargetSelectionStrategy {
+    /**
+     * Instantiates a new First available station strategy.
+     */
+    public FirstAvailableStationStrategy() {
+    }
 
     @Override
     public InteractiveObject selectStation(List<RoomObject> objects, float[] spawnPoint) {

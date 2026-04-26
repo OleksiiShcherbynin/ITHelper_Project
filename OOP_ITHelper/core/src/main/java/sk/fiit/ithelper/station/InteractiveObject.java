@@ -64,6 +64,14 @@ public abstract class InteractiveObject extends RoomObject implements Interactab
      */
     protected Texture texture;
     /**
+     * The Outlined texture.
+     */
+    protected Texture outlinedTexture;
+    /**
+     * Is highlighted.
+     */
+    protected boolean highlighted = false;
+    /**
      * The Width.
      */
     protected float width = 164f;
@@ -76,7 +84,6 @@ public abstract class InteractiveObject extends RoomObject implements Interactab
      */
     protected EventBus eventBus;
 
-
     /**
      * Instantiates a new Interactive object.
      *
@@ -84,7 +91,7 @@ public abstract class InteractiveObject extends RoomObject implements Interactab
      * @param y    the y
      * @param name the name
      */
-    public InteractiveObject(float x , float y, String name) {
+    public InteractiveObject(float x, float y, String name) {
         super(x, y);
         this.name = name;
         this.state = StationState.AVAILABLE;
@@ -112,6 +119,11 @@ public abstract class InteractiveObject extends RoomObject implements Interactab
         if (Gdx.files.internal(path).exists()) {
             texture = new Texture(Gdx.files.internal(path));
         }
+
+        String outlinedPath = path.replace(".png", "_outlined.png");
+        if (Gdx.files.internal(outlinedPath).exists()) {
+            outlinedTexture = new Texture(Gdx.files.internal(outlinedPath));
+        }
     }
 
     /**
@@ -130,7 +142,9 @@ public abstract class InteractiveObject extends RoomObject implements Interactab
     }
 
     @Override
-    public String getName() { return name; }
+    public String getName() {
+        return name;
+    }
 
     /**
      * Gets station id.
@@ -138,16 +152,23 @@ public abstract class InteractiveObject extends RoomObject implements Interactab
      * @return the station id
      */
     public String getStationId() {
-        if ("Printer".equals(name)) return "printer";
-        if ("ServerRack".equals(name)) return "server";
-        if ("WifiStation".equals(name)) return "wifi";
-        if ("SparePartsRack".equals(name)) return "spareparts";
-        if ("ReceptionDesk".equals(name)) return "reception";
+        if ("Printer".equals(name))
+            return "printer";
+        if ("ServerRack".equals(name))
+            return "server";
+        if ("WifiStation".equals(name))
+            return "wifi";
+        if ("SparePartsRack".equals(name))
+            return "spareparts";
+        if ("ReceptionDesk".equals(name))
+            return "reception";
         return name.toLowerCase();
     }
 
     @Override
-    public boolean isAvailable() { return state == StationState.AVAILABLE; }
+    public boolean isAvailable() {
+        return state == StationState.AVAILABLE;
+    }
 
     @Override
     public String getInteractionHint() {
@@ -165,16 +186,30 @@ public abstract class InteractiveObject extends RoomObject implements Interactab
      *
      * @param task the task
      */
-// класть таски
+    // класть таски
     public void assignTask(Task task) {
-        if (state != StationState.AVAILABLE) {
+        if (state != StationState.AVAILABLE && state != StationState.COOLDOWN) {
             throw new InvalidStationStateException("Cannot assign task to station in state: " + state);
         }
         this.curTask = task;
         this.state = StationState.BUSY;
         this.inProgress = false;
+        this.cooldownTimer = 0f;
     }
 
+    private float cooldownTimer = 0f;
+    private static final float COOLDOWN_DURATION = 5f;
+
+    @Override
+    public void update(float delta) {
+        if (state == StationState.COOLDOWN) {
+            cooldownTimer -= delta;
+            if (cooldownTimer <= 0) {
+                state = StationState.AVAILABLE;
+                Logger.info("InteractiveObject", name + " is now AVAILABLE again.");
+            }
+        }
+    }
 
     /**
      * Sets available.
@@ -279,8 +314,10 @@ public abstract class InteractiveObject extends RoomObject implements Interactab
             }
         }
         curTask = null;
-        state = StationState.AVAILABLE;
+        state = StationState.COOLDOWN;
+        cooldownTimer = COOLDOWN_DURATION;
         inProgress = false;
+        highlighted = false;
     }
 
     @Override
@@ -324,9 +361,19 @@ public abstract class InteractiveObject extends RoomObject implements Interactab
 
     @Override
     public void render(SpriteBatch batch) {
-        if (texture != null) {
-            batch.draw(texture, x - width / 2f, y, width, height);
+        Texture textureToDraw = (highlighted && outlinedTexture != null) ? outlinedTexture : texture;
+        if (textureToDraw != null) {
+            batch.draw(textureToDraw, x - width / 2f, y, width, height);
         }
+    }
+
+    /**
+     * Sets highlighted.
+     *
+     * @param highlighted the highlighted
+     */
+    public void setHighlighted(boolean highlighted) {
+        this.highlighted = highlighted;
     }
 
     @Override
@@ -334,6 +381,10 @@ public abstract class InteractiveObject extends RoomObject implements Interactab
         if (texture != null) {
             texture.dispose();
             texture = null;
+        }
+        if (outlinedTexture != null) {
+            outlinedTexture.dispose();
+            outlinedTexture = null;
         }
     }
 }

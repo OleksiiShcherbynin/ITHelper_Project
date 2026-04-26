@@ -11,6 +11,12 @@ import java.util.Map;
 public class EventBus {
 
     /**
+     * Instantiates a new Event Bus.
+     */
+    public EventBus() {
+    }
+
+    /**
      * The interface Event listener.
      */
     public interface EventListener {

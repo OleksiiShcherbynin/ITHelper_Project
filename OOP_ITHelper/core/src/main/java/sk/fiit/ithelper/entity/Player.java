@@ -7,8 +7,7 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.Rectangle;
 
 /**
- * Represents the player character in the game.
- * Holds state such as position, bounds, and score.
+ * The type Player.
  */
 public class Player extends Character {
 
@@ -109,7 +108,9 @@ public class Player extends Character {
      *
      * @return the speed
      */
-    public float getSpeed() { return speed; }
+    public float getSpeed() {
+        return speed;
+    }
 
     /**
      * Gets score.
@@ -230,16 +231,17 @@ public class Player extends Character {
                 int sourceY = y + FRAME_INSET_BOTTOM;
 
                 int maxX = x + frameWidth - croppedWidth;
-                if (sourceX < x) sourceX = x;
-                if (sourceX > maxX) sourceX = maxX;
+                if (sourceX < x)
+                    sourceX = x;
+                if (sourceX > maxX)
+                    sourceX = maxX;
 
                 result[row][col] = new TextureRegion(
-                    texture,
-                    sourceX,
-                    sourceY,
-                    croppedWidth,
-                    autoHeight
-                );
+                        texture,
+                        sourceX,
+                        sourceY,
+                        croppedWidth,
+                        autoHeight);
             }
         }
 

@@ -8,6 +8,11 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
  * The type It helper game.
  */
 public class ITHelperGame extends Game {
+    /**
+     * Instantiates a new It helper game.
+     */
+    public ITHelperGame() {
+    }
 
     private SpriteBatch batch;
     private OrthographicCamera camera;

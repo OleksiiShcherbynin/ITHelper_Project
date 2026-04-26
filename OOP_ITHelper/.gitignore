@@ -2,6 +2,7 @@
 .gradle/
 gradle-app.setting
 /build/
+!/core/build/docs/
 /android/build/
 /core/build/
 /lwjgl2/build/

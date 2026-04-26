@@ -10,6 +10,12 @@ import java.util.Collection;
  * @param <T> the type parameter
  */
 public class Registry<T> {
+    /**
+     * Instantiates a new Registry.
+     */
+    public Registry() {
+    }
+
     private final Map<String, T> items = new HashMap<>();
 
     /**

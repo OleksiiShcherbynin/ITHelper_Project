@@ -61,8 +61,8 @@ class GameWorldTest {
     void stationRegistrationWorks() {
         GameWorld world = new GameWorld();
         long stationCount = world.getObjects().stream()
-            .filter(obj -> obj instanceof Interactable)
-            .count();
+                .filter(obj -> obj instanceof Interactable)
+                .count();
         assertTrue(stationCount >= 5);
     }
 
@@ -115,10 +115,10 @@ class GameWorldTest {
 
     private float[] rectangleWorldBounds(float x1, float y1, float x2, float y2) {
         return new float[] {
-            x1, y1,
-            x2, y1,
-            x2, y2,
-            x1, y2
+                x1, y1,
+                x2, y1,
+                x2, y2,
+                x1, y2
         };
     }
 
@@ -127,8 +127,7 @@ class GameWorldTest {
      */
     @Test
     void sanitizeMovementBoundaryWorks() {
-        GameWorld world = new GameWorld(100, 100, List.of(), new float[]{0,0, 100,0, 100,100, 0,100});
-        // Just checking no crash
+        GameWorld world = new GameWorld(100, 100, List.of(), new float[] { 0, 0, 100, 0, 100, 100, 0, 100 });
     }
 
     /**
@@ -139,7 +138,8 @@ class GameWorldTest {
     @Test
     void awardScoreForCompletedTaskViaReflection() throws Exception {
         GameWorld world = new GameWorld();
-        java.lang.reflect.Method method = GameWorld.class.getDeclaredMethod("awardScoreForCompletedTask", sk.fiit.ithelper.task.Task.class);
+        java.lang.reflect.Method method = GameWorld.class.getDeclaredMethod("awardScoreForCompletedTask",
+                sk.fiit.ithelper.task.Task.class);
         method.setAccessible(true);
 
         sk.fiit.ithelper.task.Task task = new sk.fiit.ithelper.task.WifiFixTask(); // difficulty 1

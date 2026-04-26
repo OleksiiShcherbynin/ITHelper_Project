@@ -9,6 +9,11 @@ import java.util.List;
  * The type Nearest free station strategy.
  */
 public class NearestFreeStationStrategy implements NpcTargetSelectionStrategy {
+    /**
+     * Instantiates a new Nearest free station strategy.
+     */
+    public NearestFreeStationStrategy() {
+    }
 
     @Override
     public InteractiveObject selectStation(List<RoomObject> objects, float[] spawnPoint) {

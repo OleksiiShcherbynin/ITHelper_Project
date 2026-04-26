@@ -25,6 +25,11 @@ public class SaveManager {
      */
     public static class GameStateData {
         /**
+         * Instantiates a new Game state data.
+         */
+        public GameStateData() {
+        }
+        /**
          * The Player score.
          */
         public int playerScore;
@@ -32,7 +37,18 @@ public class SaveManager {
          * The Elapsed seconds.
          */
         public int elapsedSeconds;
+        /**
+         * The Current day.
+         */
         public int currentDay;
+        /**
+         * The Time bonus.
+         */
+        public float timeBonus;
+        /**
+         * The Speed bonus.
+         */
+        public float speedBonus;
     }
 
     /**
@@ -40,12 +56,17 @@ public class SaveManager {
      *
      * @param score          the score
      * @param elapsedSeconds the elapsed seconds
+     * @param day            the day
+     * @param timeBonus      the time bonus
+     * @param speedBonus     the speed bonus
      */
-    public void saveGame(int score, int elapsedSeconds, int day) {
+    public void saveGame(int score, int elapsedSeconds, int day, float timeBonus, float speedBonus) {
         GameStateData data = new GameStateData();
         data.playerScore = score;
         data.elapsedSeconds = elapsedSeconds;
         data.currentDay = day;
+        data.timeBonus = timeBonus;
+        data.speedBonus = speedBonus;
 
         String jsonString = json.toJson(data);
         FileHandle file = Gdx.files.local(SAVE_FILE);

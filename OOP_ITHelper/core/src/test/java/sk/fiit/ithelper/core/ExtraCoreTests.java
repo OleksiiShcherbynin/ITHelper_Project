@@ -44,4 +44,11 @@ public class ExtraCoreTests {
         timer.reset();
         assertEquals(0, timer.getTotalSeconds());
     }
+
+    @Test
+    void testGameConfig() {
+        assertTrue(GameConfig.DEFAULT_NPC_SPEED > 0);
+        GameConfig config = GameConfig.defaults();
+        assertEquals(GameConfig.DEFAULT_NPC_SPEED, config.getNpcSpeed());
+    }
 }

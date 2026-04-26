@@ -40,9 +40,6 @@ public class ReceptionDesk extends InteractiveObject {
         super.interact(player, delta);
     }
 
-    @Override
-    public void update(float delta) {
-    }
 
     @Override
     public void render(SpriteBatch batch) {

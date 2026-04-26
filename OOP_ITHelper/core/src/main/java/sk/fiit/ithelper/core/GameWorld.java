@@ -15,7 +15,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-
 /**
  * Represents the main game world containing all logic and objects.
  * Separated from rendering and input systems.
@@ -85,9 +84,10 @@ public class GameWorld {
      * @param movementBoundary the movement boundary
      * @param interactionZones the interaction zones
      */
-    public GameWorld(float worldWidth, float worldHeight, List<Rectangle> collisionBlocks, float[] movementBoundary, java.util.Map<String, Rectangle> interactionZones) {
-        gameTimer   = new GameTimer();
-        objects     = new ArrayList<>();
+    public GameWorld(float worldWidth, float worldHeight, List<Rectangle> collisionBlocks, float[] movementBoundary,
+            java.util.Map<String, Rectangle> interactionZones) {
+        gameTimer = new GameTimer();
+        objects = new ArrayList<>();
         this.collisionBlocks = (collisionBlocks == null) ? new ArrayList<>() : new ArrayList<>(collisionBlocks);
         this.movementSystem = new PlayerMovementSystem();
         this.interactionSystem = new InteractionSystem(25f, interactionZones);
@@ -104,6 +104,8 @@ public class GameWorld {
         this.activeTaskStation = null;
 
         // Initialize Observer pattern
+        // класс события, на которое мы хотим подписаться
+        //
         eventBus.subscribe(InteractiveObject.TaskCompletedEvent.class, event -> {
             InteractiveObject.TaskCompletedEvent e = (InteractiveObject.TaskCompletedEvent) event;
             Logger.info("GameWorld", "Observer: Task " + e.task.getName() + " completed at " + e.station.getName());
@@ -111,6 +113,7 @@ public class GameWorld {
 
         player = createDefaultPlayer();
         initStations();
+        npcSpawnSystem.setWorldObjects(objects);
         npcSpawnSystem.fillInitialQueue();
     }
 
@@ -122,16 +125,15 @@ public class GameWorld {
         registerStation(new Printer(620, 188, 206.333f, 170f));
         registerStation(new ServerRack(425, 160, 170.667f, 250f));
         registerStation(new WifiStation(1383, 72, 240.6667f, 196f));
-        registerStation(new SparePartsRack(230, 71, 202.333f, 204.667f));
-        registerStation(new ReceptionDesk(1080, 150, 1020f, 130f));
+        registerStation(new SparePartsRack(250, 81, 702.333f, 184.667f));
+        registerStation(new ReceptionDesk(1080, 150, 800f, 130f));
     }
 
     private void registerStation(InteractiveObject station) {
-        station.setEventBus(eventBus);
+        station.setEventBus(eventBus); //даём возможность станции использовать обзёрвер
         objects.add(station);
-        stationRegistry.register(station.getName(), station);
+        stationRegistry.register(station.getName(), station); // делаем таблицу типа "Printer" => объект Printer
     }
-
 
     /**
      * Update.
@@ -148,35 +150,36 @@ public class GameWorld {
      * @param delta      time since last update
      * @param inputState current input state
      */
+    // WorldInputState Контейнер для хранения ввода игрока
     public void update(float delta, WorldInputState inputState) {
-        gameTimer.update(delta);
-        WorldInputState safeInput = (inputState == null) ? WorldInputState.none() : inputState;
+        gameTimer.update(delta); //обнова таймера
+        WorldInputState safeInput = (inputState == null) ? WorldInputState.none() : inputState;// Защита от null
 
-        movementSystem.move(player, delta, safeInput, movementBoundary, collisionBlocks);
-        player.update(delta);
+        movementSystem.move(player, delta, safeInput, movementBoundary, collisionBlocks);//движение
+        player.update(delta); // для анимации
 
         objects.forEach(obj -> obj.update(delta));
 
-        currentInteractable = interactionSystem.findNearestInteractable(player, objects);
+        currentInteractable = interactionSystem.findNearestInteractable(player, objects); // поиск ближайшего объекта для взаимодействия
         interactionIndicatorVisible = currentInteractable != null;
 
-        updateInteractionState(delta, safeInput.isInteractPressed(), safeInput.isInteractJustPressed());
+        updateInteractionState(delta, safeInput.isInteractPressed(), safeInput.isInteractJustPressed()); //обновление логики взаимодействия
 
-        npcSpawnSystem.update(delta);
+        npcSpawnSystem.update(delta);//движение Неписей
     }
-
+    // interactPressed и interactJustPressed получены из WorldInputState
     private void updateInteractionState(float delta, boolean interactPressed, boolean interactJustPressed) {
-        if (!isActiveStationStillValid()) {
+        if (!isActiveStationStillValid()) { // проверка, не сломалась ли текущая активная станция если отошёл и тд
             stopActiveInteraction();
         }
 
-        if (interactJustPressed && currentInteractable != null) {
-            if (currentInteractable instanceof ReceptionDesk) {
+        if (interactJustPressed && currentInteractable != null) { //если игрок только что нажал кнопку взаимодействия
+            if (currentInteractable instanceof ReceptionDesk) { // для рецепшена
                 handleReceptionDeskInteraction();
                 return;
             }
 
-            if (activeInteractable == currentInteractable) {
+            if (activeInteractable == currentInteractable) { // если нажали ещё раз
                 stopActiveInteraction();
             } else {
                 stopActiveInteraction();
@@ -188,50 +191,57 @@ public class GameWorld {
         }
 
         if (!interactPressed || activeInteractable == null) {
-            return;
+            return; // если кнопка не нажата или активного объекта нет, то выходим
         }
-
+        //если активный объект - станция
         if (activeInteractable instanceof InteractiveObject station) {
-            if (!station.hasTask()) {
+            if (!station.hasTask()) { // ничего если нет задания
                 return;
             }
 
             Task taskBeforeInteract = station.getCurrentTask();
-            station.interact(player, delta * levelManager.getDifficultyMultiplier());
+            station.interact(player, delta * levelManager.getDifficultyMultiplier()); //формула выполнения
             if (!station.hasTask()) {
                 activeTaskStation = null;
                 stopActiveInteraction();
             }
-        } else {
+        } else { // Если активный объект не станция
             activeInteractable.interact(player, delta);
         }
     }
 
     private void handleReceptionDeskInteraction() {
-        if (activePlayerTask != null && activePlayerTask.isCompleted()) {
-            awardScoreForCompletedTask(activePlayerTask);
+        if (activePlayerTask != null && activePlayerTask.isCompleted()) { //  у игрока есть задача и она уже завершена
+            if (activeTaskStation != null) {
+                activeTaskStation.setHighlighted(false); // Снимается подсветка
+            }
+            awardScoreForCompletedTask(activePlayerTask); // + очки
             activePlayerTask = null;
             activeTaskStation = null;
-            npcSpawnSystem.completeFrontNpcDeparture();
+            npcSpawnSystem.completeFrontNpcDeparture(); //уход
             Logger.info("GameWorld", "Task completed and handed in at ReceptionDesk");
             return;
         }
 
-        if (activePlayerTask != null) {
+        if (activePlayerTask != null) { // у игрока уже есть незавершённая задача
             return;
         }
 
-        Task task = npcSpawnSystem.acceptTaskFromFrontNpc();
-        if (task == null) {
+        Task task = npcSpawnSystem.acceptTaskFromFrontNpc(); // игрок берёт новую задачу у NPC
+        if (task == null) { // Если задача доступна или нет НПС
             return;
         }
 
-        activePlayerTask = task;
+        activePlayerTask = task; // Если задача доступна, она назначается игроку:
 
-        InteractiveObject targetStation = findStationByName(task.getTargetStationName());
+        InteractiveObject targetStation = findStationByName(task.getTargetStationName()); // щется нужная станция
         if (targetStation != null) {
-            targetStation.assignTask(task);
-            activeTaskStation = targetStation;
+            targetStation.assignTask(task); // назначение
+            activeTaskStation = targetStation;// сохраняем
+
+            if (levelManager.getCurrentDay() <= 2) { // подсветка
+                targetStation.setHighlighted(true);
+            }
         }
 
         Logger.info("GameWorld", "Player accepted task: " + task.getName() + " -> " + task.getTargetStationName());
@@ -241,45 +251,56 @@ public class GameWorld {
         return stationRegistry.get(stationName);
     }
 
+    /**
+     * Clears highlights from all stations.
+     */
+    public void clearAllHighlights() {
+        for (RoomObject obj : objects) {
+            if (obj instanceof InteractiveObject) {
+                ((InteractiveObject) obj).setHighlighted(false);
+            }
+        }
+    }
+
     private void awardScoreForCompletedTask(Task completedTask) {
         if (completedTask == null) {
             return;
         }
-        int points = Math.max(1, completedTask.getDifficulty()) * SCORE_PER_DIFFICULTY;
-        levelManager.addScore(points);
-        player.addScore(points);
+        int points = Math.max(1, completedTask.getDifficulty()) * SCORE_PER_DIFFICULTY; // высчитываем награду от сложности
+        levelManager.addScore(points); //+ к прогрессу уровня
+        player.addScore(points);// + денежки
     }
 
-    private boolean isActiveStationStillValid() {
-        if (activeInteractable == null) {
+    private boolean isActiveStationStillValid() { // метод проверка
+        if (activeInteractable == null) { // существует ли объект взаимодействия
             return true;
         }
-        if (currentInteractable == null) {
+        if (currentInteractable == null) { // существует ли текущий объект рядом
             return false;
         }
-        if (activeInteractable != currentInteractable) {
+        if (activeInteractable != currentInteractable) { // одинаковы ли они
             return false;
         }
         return interactionSystem.isWithinInteractionZone(player, activeInteractable);
     }
 
-    private void stopActiveInteraction() {
+    private void stopActiveInteraction() { //остановить взаимодействие
         if (activeInteractable instanceof InteractiveObject station) {
             station.stopInteraction();
         }
-        activeInteractable = null;
+        activeInteractable = null; //активный объект очищается
     }
 
     private float[] sanitizeMovementBoundary(float[] inputBoundary, float worldWidth, float worldHeight) {
         if (inputBoundary != null && inputBoundary.length == 8 && isFiniteBoundary(inputBoundary)) {
             return inputBoundary;
-        }
+        } // делаем границы мира
 
         return new float[] {
-            0f, 0f,
-            worldWidth, 0f,
-            worldWidth, worldHeight,
-            0f, worldHeight
+                0f, 0f,
+                worldWidth, 0f,
+                worldWidth, worldHeight,
+                0f, worldHeight
         };
     }
 
@@ -299,102 +320,129 @@ public class GameWorld {
         objects.forEach(RoomObject::dispose);
     }
 
-
     /**
      * Gets game timer.
      *
      * @return the game timer
      */
-    public GameTimer getGameTimer() { return gameTimer; }
+    public GameTimer getGameTimer() {
+        return gameTimer;
+    }
 
     /**
      * Gets player.
      *
      * @return the player
      */
-    public Player getPlayer()       { return player; }
+    public Player getPlayer() {
+        return player;
+    }
 
     /**
      * Gets objects.
      *
      * @return the objects
      */
-    public List<RoomObject> getObjects() { return Collections.unmodifiableList(objects); }
+    public List<RoomObject> getObjects() {
+        return Collections.unmodifiableList(objects);
+    }
 
     /**
      * Gets player hitbox width.
      *
      * @return the player hitbox width
      */
-    public float getPlayerHitboxWidth() { return movementSystem.getPlayerHitboxWidth(); }
+    public float getPlayerHitboxWidth() {
+        return movementSystem.getPlayerHitboxWidth();
+    }
 
     /**
      * Gets player hitbox height.
      *
      * @return the player hitbox height
      */
-    public float getPlayerHitboxHeight() { return movementSystem.getPlayerHitboxHeight(); }
+    public float getPlayerHitboxHeight() {
+        return movementSystem.getPlayerHitboxHeight();
+    }
 
     /**
      * Gets interact radius.
      *
      * @return the interact radius
      */
-    public float getInteractRadius() { return interactionSystem.getInteractRadius(); }
+    public float getInteractRadius() {
+        return interactionSystem.getInteractRadius();
+    }
 
     /**
      * Is interaction indicator visible boolean.
      *
      * @return the boolean
      */
-    public boolean isInteractionIndicatorVisible() { return interactionIndicatorVisible; }
+    public boolean isInteractionIndicatorVisible() {
+        return interactionIndicatorVisible;
+    }
 
     /**
      * Is near interactable boolean.
      *
      * @return the boolean
      */
-    public boolean isNearInteractable() { return currentInteractable != null; }
+    public boolean isNearInteractable() {
+        return currentInteractable != null;
+    }
 
     /**
      * Gets active interactable.
      *
      * @return the active interactable
      */
-    public Interactable getActiveInteractable() { return activeInteractable; }
+    public Interactable getActiveInteractable() {
+        return activeInteractable;
+    }
 
     /**
      * Gets current interactable.
      *
      * @return the current interactable
      */
-    public Interactable getCurrentInteractable() { return currentInteractable; }
+    public Interactable getCurrentInteractable() {
+        return currentInteractable;
+    }
 
     /**
      * Gets npcs.
      *
      * @return the npcs
      */
-    public List<sk.fiit.ithelper.entity.Npc> getNpcs() { return npcSpawnSystem.getActiveNpcs(); }
+    public List<sk.fiit.ithelper.entity.Npc> getNpcs() {
+        return npcSpawnSystem.getActiveNpcs();
+    }
 
     /**
      * Gets active player task.
      *
      * @return the active player task
      */
-    public Task getActivePlayerTask() { return activePlayerTask; }
+    public Task getActivePlayerTask() {
+        return activePlayerTask;
+    }
 
     /**
      * Gets active task station.
      *
      * @return the active task station
      */
-    public InteractiveObject getActiveTaskStation() { return activeTaskStation; }
+    public InteractiveObject getActiveTaskStation() {
+        return activeTaskStation;
+    }
 
     /**
      * Gets level manager.
      *
      * @return the level manager
      */
-    public LevelManager getLevelManager() { return levelManager; }
+    public LevelManager getLevelManager() {
+        return levelManager;
+    }
 }
