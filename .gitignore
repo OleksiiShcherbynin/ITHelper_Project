@@ -1,0 +1,4 @@
+# Root-level local IDE/run configs (not required to build or run the project)
+/.idea/
+/.run/
+
